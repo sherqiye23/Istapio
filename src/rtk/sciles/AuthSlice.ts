@@ -1,5 +1,6 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import apiUrls from '../../assets/ts/apiLinks'
+import type { RegisterUserRequest, RegisterUserResponse, VerifyEmailRequest, VerifyEmailResponse } from '../../types/auth.types'
 
 export const authApi = createApi({
     reducerPath: 'authApi',
@@ -8,21 +9,23 @@ export const authApi = createApi({
         getAuthMe: builder.query({
             query: () => `/me`,
         }),
-        forgotPassword: builder.mutation({
-            query: (newCategory) => ({
-                url: `/forgot-password`,
+
+        registerUser: builder.mutation<RegisterUserResponse, RegisterUserRequest>({
+            query: (newUser) => ({
+                url: `/register`,
                 method: 'POST',
-                body: newCategory,
+                body: newUser,
             }),
         }),
-        // postCategory: builder.mutation<CreateCategoryResponse, CreateCategoryRequest>({
-        //     query: (newCategory: CreateCategoryRequest) => ({
-        //         url: ``,
-        //         method: 'POST',
-        //         body: newCategory,
-        //     }),
-        // }),
+
+        verifyEmail: builder.mutation<VerifyEmailResponse, VerifyEmailRequest>({
+            query: (verifyEmail) => ({
+                url: `/verify-email`,
+                method: 'POST',
+                body: verifyEmail,
+            }),
+        }),
     }),
 })
 
-export const {  } = authApi
+export const { useRegisterUserMutation, useVerifyEmailMutation } = authApi

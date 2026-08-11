@@ -22,6 +22,7 @@ import AdminSettingsPage from "../pages/Admin/Settings";
 import AdminCategoriesPage from "../pages/Admin/Categories";
 import AdminVacationTypesPage from "../pages/Admin/Vacation Types";
 import AdminSkillsPage from "../pages/Admin/Skills";
+import VerifyEmailPage from "../pages/Signup/VerifyEmailPage";
 
 
 const ROUTES = [
@@ -120,6 +121,10 @@ const ROUTES = [
         path: "/signup",
         element: <SignupPage />
     },
+    {
+        path: "/verify-email",
+        element: <VerifyEmailPage />
+    }
 ];
 
 export default ROUTES;
