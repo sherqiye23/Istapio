@@ -1,7 +1,10 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
 import { Helmet } from "react-helmet";
+import type { RegisterUserRequest, RegisterUserResponse } from "../../types/auth.types";
+import { useRegisterUserMutation } from "../../rtk/sciles/AuthSlice";
+import { toast } from "react-toastify";
 
 const validationSchema = Yup.object({
   firstName: Yup.string()
@@ -31,6 +34,9 @@ const validationSchema = Yup.object({
 });
 
 export default function SignupPage() {
+  const navigate = useNavigate();
+  const [registerUser] = useRegisterUserMutation();
+
   return (
     <>
       <Helmet>
@@ -55,8 +61,22 @@ export default function SignupPage() {
               confirmPassword: "",
             }}
             validationSchema={validationSchema}
-            onSubmit={(values) => {
-              console.log(values);
+            onSubmit={async (values) => {
+              const data: RegisterUserRequest = {
+                firstName: values.firstName,
+                lastName: values.lastName,
+                email: values.email,
+                password: values.password,
+              };
+              try {
+                toast.info("Registering user...");
+                const response: RegisterUserResponse = await registerUser(data).unwrap();
+                toast.success(response.message);
+                sessionStorage.setItem("email", values.email);
+                navigate("/verify-email");
+              } catch (error: any) {
+                toast.error(error.data.detail);
+              }
             }}
           >
             {({ touched, errors }) => (

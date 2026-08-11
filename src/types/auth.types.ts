@@ -15,3 +15,36 @@ export interface UserType {
     lastName: string | null,
     roles: string[] | null
 }
+
+export interface RegisterUserRequest {
+    firstName: string,
+    lastName: string,
+    email: string,
+    password: string
+}
+
+export interface RegisterUserResponse {
+    data: {
+        accessToken: string;
+        refreshToken: string;
+        accessTokenExpiresAt: string;
+        userId: string;
+        email: string;
+        firstName: string;
+        lastName: string;
+        roles: string[];
+    };
+    errors: null;
+    message: string;
+    status: number;
+    success: boolean;
+}
+
+export interface VerifyEmailRequest {
+    email: string,
+    otpCode: string
+}
+
+export interface VerifyEmailResponse {
+    message: string
+}
