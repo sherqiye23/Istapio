@@ -4,10 +4,6 @@ export interface AuthResponse extends UserType {
     accessTokenExpiresAt: string,
 }
 
-export interface ForgotPasswordRequest {
-    email: string
-}
-
 export interface UserType {
     userId: string,
     email: string | null,
@@ -47,4 +43,42 @@ export interface VerifyEmailRequest {
 
 export interface VerifyEmailResponse {
     message: string
+}
+
+export interface ForgotPasswordResponse {
+    message: string
+}
+
+export interface ForgotPasswordRequest {
+    email: string
+}
+
+export interface LoginUserRequest {
+    emailOrUsername: string,
+    password: string
+}
+
+export interface LoginUserResponse {
+    accessToken: string,
+    refreshToken: string,
+    accessTokenExpiresAt: string,
+    userId: string,
+    email: string,
+    firstName: string,
+    lastName: string,
+    roles: string[]
+}
+
+export interface LogoutUserRequest {
+    refreshToken: string
+}
+
+export interface RefreshTokenRequest extends LogoutUserRequest {}
+
+export interface RefreshTokenResponse extends LoginUserResponse {}
+
+export interface ResetPasswordRequest {
+    email: string,
+    token: string,
+    newPassword: string
 }
