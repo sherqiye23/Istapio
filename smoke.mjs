@@ -124,6 +124,13 @@ try {
   await click("Save on this device");
   await see("Saved on this device");
   await see("8 views");
+  assert.equal(await page.title(), "Designer | Istapio");
+  await click("← Back to results");
+  await see("1 result");
+  assert.equal(await page.getByLabel("Employer").inputValue(), "Example");
+  await page.goto(url + "not-found");
+  await click("Back to Home");
+  await see("Designer");
   await page.goto(url + "companies");
   await see("Try again");
   await page.goto(url + "signup");
