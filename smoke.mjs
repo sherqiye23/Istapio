@@ -24,6 +24,7 @@ try {
   };
   let skills = [],
     renewals = 0,
+    profiles = 0,
     views = 0;
   const job = {
     id: "j",
@@ -66,7 +67,17 @@ try {
     if (path === "auth/me") {
       if (req.headers().authorization !== "Bearer new")
         return route.fulfill({ status: 401, json: {} });
-      data = account;
+      profiles++;
+      if (profiles === 1) return route.fulfill({ status: 503, json: {} });
+      data =
+        profiles === 2
+          ? {
+              ...account,
+              created: "2025-01-02T12:00:00Z",
+              skills: [{ id: "s", name: "Illustration" }],
+              companies: [{ id: "org", name: "Demo studio" }],
+            }
+          : account;
     }
     if (path === "auth/refresh-token") {
       renewals++;
@@ -145,7 +156,14 @@ try {
   await page.locator("[name=password]").fill("test-only");
   await click("Sign In");
   await see("Admin dashboard");
-  await see("Skills: None listed");
+  await click("Try again");
+  await see("Illustration");
+  await page.getByText(/Member since/).waitFor();
+  assert.equal(
+    await page.getByRole("link", { name: "Demo studio" }).getAttribute("href"),
+    "/companies/org",
+  );
+  await fits();
   assert.equal(renewals, 1);
   await click("Admin dashboard");
   await page.locator('nav a[href="/admin/skills"]').click();
@@ -171,6 +189,8 @@ try {
   await see("No records found.");
   await fits();
   await page.goto(url + "profile");
+  await see("No companies linked yet.");
+  await see("No skills listed yet.");
   await click("Log out");
   await page.waitForURL("**/login");
   assert.equal(views, 1);
