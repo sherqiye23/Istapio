@@ -30,6 +30,7 @@ try {
     title: "Designer",
     isActive: true,
     companyName: "Example",
+    categoryName: "Creative",
   };
   await page.route("**/*", async (route) => {
     const req = route.request();
@@ -41,7 +42,18 @@ try {
       return route.continue();
     const path = target.pathname.split("/api/")[1];
     let data = [];
-    if (path === "jobposts") data = [job];
+    if (path === "jobposts")
+      data = [
+        job,
+        {
+          ...job,
+          id: "second",
+          title: "Engineer",
+          categoryName: "Tech",
+          companyName: "Other",
+          lastDate: "2099-10-12",
+        },
+      ];
     if (path === "jobposts/j") data = { ...job, viewCount: 7 };
     if (path === "jobposts/j/view" && req.method() === "POST") {
       views++;
@@ -88,6 +100,15 @@ try {
   await fits();
   await page.getByLabel("Search jobs").fill("Design");
   await click("Search");
+  await see("1 result");
+  await click("Clear filters");
+  await page.getByLabel("Sort jobs").selectOption("deadline");
+  assert.equal(await page.locator("h3").first().innerText(), "Engineer");
+  await page.getByLabel("Employer").selectOption("Example");
+  await page.getByLabel("Category", { exact: true }).selectOption("Creative");
+  await page.reload();
+  await see("1 result");
+  await fits();
   await click("Designer");
   await click("Save on this device");
   await see("Saved on this device");
