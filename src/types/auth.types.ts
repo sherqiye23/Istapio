@@ -73,9 +73,9 @@ export interface LogoutUserRequest {
     refreshToken: string
 }
 
-export interface RefreshTokenRequest extends LogoutUserRequest {}
+export type RefreshTokenRequest = LogoutUserRequest
 
-export interface RefreshTokenResponse extends LoginUserResponse {}
+export type RefreshTokenResponse = LoginUserResponse
 
 export interface ResetPasswordRequest {
     email: string,

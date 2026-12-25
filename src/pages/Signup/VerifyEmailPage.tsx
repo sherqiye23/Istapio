@@ -103,12 +103,12 @@ export default function VerifyEmailPage() {
                                 toast.success(response.message);
                                 sessionStorage.removeItem("email");
                                 navigate("/login");
-                            } catch (error: any) {
+                            } catch (error) {
                                 toast.error(
-                                    error?.data?.detail ||
+                                    (error as {data?:{detail?:string}})?.data?.detail ||
                                     "Invalid or expired verification code."
                                 );
-                                console.log(error);
+                                
                             } finally {
                                 setSubmitting(false);
                             }

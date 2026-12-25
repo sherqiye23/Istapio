@@ -1,3 +1,5 @@
+import {useSession,logout} from '../../../session'
+import {toast} from 'react-toastify'
 import { useState } from "react";
 import { NavLink } from "react-router";
 import { FiMenu, FiX } from "react-icons/fi";
@@ -6,7 +8,9 @@ import type { Link } from "../../../types/navbarTypes";
 export default function UserNavbar() {
   const [isOpen, setIsOpen] = useState(false);
 
+  const user = useSession()
   const links: Link[] = [
+    {name:"Categories", path:"/categories"},
     {
       name: "Jobs",
       path: "/jobs",
@@ -56,17 +60,13 @@ export default function UserNavbar() {
         </div>
 
         <div className="flex items-center gap-3">
-          <NavLink to="/login">
-            <button className="hover:bg-gray-100 rounded-lg py-1 px-3 text-sm transition-all duration-300">
-              Log in
-            </button>
-          </NavLink>
-
-          <NavLink to="/signup">
-            <button className="bg-[var(--primary-color)] text-white rounded-lg py-1 px-3 text-sm transition-all duration-300">
-              Sign up
-            </button>
-          </NavLink>
+          {user ? <>
+            <NavLink to="/profile">Profile</NavLink>
+            <button onClick={()=>logout().catch(()=>toast.warning('Signed out locally. Server logout failed.'))}>Log out</button>
+          </> : <>
+            <NavLink to="/login">Log in</NavLink>
+            <NavLink className="bg-blue-600 text-white rounded-lg py-1 px-3" to="/signup">Sign up</NavLink>
+          </>}
         </div>
       </div>
 
