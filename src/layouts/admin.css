@@ -1,0 +1,37 @@
+.admin-shell {
+  background: #f2f5fc;
+}
+.admin-header {
+  background: white;
+}
+.admin-shell.night {
+  color-scheme: dark;
+  background: #0b1327;
+  color: #edf2ff;
+}
+.night :is(.admin-header, .panel, dialog, .field) {
+  background: #16233d;
+  color: #edf2ff;
+  border-color: #354763;
+}
+.night .field {
+  background: #101b32;
+}
+.night .divide-y > * {
+  border-color: #354763;
+}
+.night .link {
+  color: #95c4ff;
+}
+.night :is(.text-slate-500, .text-slate-600) {
+  color: #bbcae5;
+}
+.night .text-red-700 {
+  color: #ffa9ab;
+}
+.night :focus-visible {
+  outline-color: #9dc6ff;
+}
+.admin-shell button:disabled {
+  cursor: not-allowed;
+}
