@@ -1,22 +1,21 @@
-import {useNavigate} from 'react-router'
-import {request,signIn} from '../../session'
-import {toast} from 'react-toastify'
-import type {LoginUserResponse} from '../../types/auth.types'
+import { useNavigate } from "react-router";
+import { request, signIn } from "../../session";
+import { toast } from "react-toastify";
+import type { LoginUserResponse } from "../../types/auth.types";
 import { NavLink } from "react-router-dom";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
 import { Helmet } from "react-helmet";
 
 const validationSchema = Yup.object({
-  emailOrUsername: Yup.string()
-    .required("Email or Username is required"),
+  emailOrUsername: Yup.string().required("Email or Username is required"),
   password: Yup.string()
     .min(8, "Minimum 8 characters")
     .required("Password is required"),
 });
 
 export default function LoginPage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
   return (
     <>
       <Helmet>
@@ -37,11 +36,20 @@ export default function LoginPage() {
               password: "",
             }}
             validationSchema={validationSchema}
-            onSubmit={async values => {
+            onSubmit={async (values) => {
               try {
-                signIn(await request<LoginUserResponse>('auth/login','POST',values,false))
-                navigate('/profile',{replace:true})
-              } catch(error) {toast.error(String(error))}
+                signIn(
+                  await request<LoginUserResponse>(
+                    "auth/login",
+                    "POST",
+                    values,
+                    false,
+                  ),
+                );
+                navigate("/profile", { replace: true });
+              } catch (error) {
+                toast.error(String(error));
+              }
             }}
           >
             {({ touched, errors, isSubmitting }) => (
@@ -54,10 +62,11 @@ export default function LoginPage() {
                   <Field
                     name="emailOrUsername"
                     placeholder="email or username"
-                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${touched.emailOrUsername && errors.emailOrUsername
-                      ? "border-red-500"
-                      : "border-slate-200 focus:border-blue-500"
-                      }`}
+                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${
+                      touched.emailOrUsername && errors.emailOrUsername
+                        ? "border-red-500"
+                        : "border-slate-200 focus:border-blue-500"
+                    }`}
                   />
 
                   <ErrorMessage
@@ -76,10 +85,11 @@ export default function LoginPage() {
                     name="password"
                     type="password"
                     placeholder="••••••••"
-                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${touched.password && errors.password
-                      ? "border-red-500"
-                      : "border-slate-200 focus:border-blue-500"
-                      }`}
+                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${
+                      touched.password && errors.password
+                        ? "border-red-500"
+                        : "border-slate-200 focus:border-blue-500"
+                    }`}
                   />
 
                   <ErrorMessage
@@ -90,7 +100,8 @@ export default function LoginPage() {
                 </div>
 
                 <button
-                  type="submit" disabled={isSubmitting}
+                  type="submit"
+                  disabled={isSubmitting}
                   className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl text-sm transition-all shadow-sm"
                 >
                   Sign In

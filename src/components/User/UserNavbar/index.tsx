@@ -1,5 +1,5 @@
-import {useSession,logout} from '../../../session'
-import {toast} from 'react-toastify'
+import { useSession, logout } from "../../../session";
+import { toast } from "react-toastify";
 import { useState } from "react";
 import { NavLink } from "react-router";
 import { FiMenu, FiX } from "react-icons/fi";
@@ -8,9 +8,9 @@ import type { Link } from "../../../types/navbarTypes";
 export default function UserNavbar() {
   const [isOpen, setIsOpen] = useState(false);
 
-  const user = useSession()
+  const user = useSession();
   const links: Link[] = [
-    {name:"Categories", path:"/categories"},
+    { name: "Categories", path: "/categories" },
     {
       name: "Jobs",
       path: "/jobs",
@@ -30,6 +30,8 @@ export default function UserNavbar() {
       <div className="max-w-[var(--site-width)] mx-auto px-3 py-3 flex justify-between items-center">
         <div className="flex items-center gap-4">
           <button
+            aria-label="Toggle navigation"
+            aria-expanded={isOpen}
             className="md:hidden text-2xl"
             onClick={() => setIsOpen(!isOpen)}
           >
@@ -60,13 +62,30 @@ export default function UserNavbar() {
         </div>
 
         <div className="flex items-center gap-3">
-          {user ? <>
-            <NavLink to="/profile">Profile</NavLink>
-            <button onClick={()=>logout().catch(()=>toast.warning('Signed out locally. Server logout failed.'))}>Log out</button>
-          </> : <>
-            <NavLink to="/login">Log in</NavLink>
-            <NavLink className="bg-blue-600 text-white rounded-lg py-1 px-3" to="/signup">Sign up</NavLink>
-          </>}
+          {user ? (
+            <>
+              <NavLink to="/profile">Profile</NavLink>
+              <button
+                onClick={() =>
+                  logout().catch(() =>
+                    toast.warning("Signed out locally. Server logout failed."),
+                  )
+                }
+              >
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login">Log in</NavLink>
+              <NavLink
+                className="bg-blue-600 text-white rounded-lg py-1 px-3"
+                to="/signup"
+              >
+                Sign up
+              </NavLink>
+            </>
+          )}
         </div>
       </div>
 
@@ -79,9 +98,10 @@ export default function UserNavbar() {
                 to={link.path}
                 onClick={() => setIsOpen(false)}
                 className={({ isActive }) =>
-                  `py-3 ${isActive
-                    ? "text-[var(--primary-color)] font-semibold"
-                    : "hover:text-[var(--primary-color)]"
+                  `py-3 ${
+                    isActive
+                      ? "text-[var(--primary-color)] font-semibold"
+                      : "hover:text-[var(--primary-color)]"
                   }`
                 }
               >

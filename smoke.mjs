@@ -1,0 +1,147 @@
+import { chromium } from "playwright-core";
+import { preview } from "vite";
+import assert from "node:assert/strict";
+
+const server = await preview({
+  preview: { host: "127.0.0.1", port: 0, open: false },
+});
+const url = server.resolvedUrls.local[0];
+let browser;
+try {
+  browser = await chromium.launch({
+    channel: process.env.BROWSER_CHANNEL || "msedge",
+  });
+  const page = await browser.newPage({ viewport: { width: 375, height: 780 } });
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const account = {
+    userId: "u",
+    roles: ["Admin"],
+    firstName: "Test",
+    accessToken: "old",
+    refreshToken: "test",
+  };
+  let skills = [],
+    renewals = 0;
+  const job = {
+    id: "j",
+    title: "Designer",
+    isActive: true,
+    companyName: "Example",
+  };
+  await page.route("**/*", async (route) => {
+    const req = route.request();
+    const target = new URL(req.url());
+    if (
+      target.origin === new URL(url).origin &&
+      !target.pathname.startsWith("/api/")
+    )
+      return route.continue();
+    const path = target.pathname.split("/api/")[1];
+    let data = [];
+    if (path === "jobposts") data = [job];
+    if (path === "jobposts/j") data = job;
+    if (path === "categories") data = [{ id: "c", name: "Design" }];
+    if (path === "companies")
+      return route.fulfill({ status: 400, json: { detail: "Unavailable" } });
+    if (path === "auth/login") data = account;
+    if (path === "auth/me") {
+      if (req.headers().authorization !== "Bearer new")
+        return route.fulfill({ status: 401, json: {} });
+      data = account;
+    }
+    if (path === "auth/refresh-token") {
+      renewals++;
+      data = { ...account, accessToken: "new" };
+    }
+    if (path === "skills" || path === "skills/1") {
+      if (["POST", "PUT"].includes(req.method()))
+        skills = [{ ...req.postDataJSON(), id: "1" }];
+      if (req.method() === "DELETE") skills = [];
+      data = path === "skills" ? skills : skills[0];
+    }
+    return route.fulfill({ json: { success: true, data } });
+  });
+  const see = (text) => page.getByText(text, { exact: true }).first().waitFor();
+  const click = (text) => page.getByText(text, { exact: true }).first().click();
+  const fits = async () =>
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      page.url() +
+        (await page.evaluate(() =>
+          [...document.querySelectorAll("*")]
+            .filter((el) => el.getBoundingClientRect().right > innerWidth)
+            .slice(0, 6)
+            .map((el) => el.tagName + el.className),
+        )),
+    );
+  await page.goto(url);
+  await see("Designer");
+  await fits();
+  await page.getByLabel("Search jobs").fill("Design");
+  await click("Search");
+  await click("Designer");
+  await click("Save on this device");
+  await see("Saved on this device");
+  await page.goto(url + "companies");
+  await see("Try again");
+  await page.goto(url + "signup");
+  for (const [name, value] of Object.entries({
+    firstName: "Test",
+    lastName: "Person",
+    email: "test@example.org",
+    password: "Test1234!",
+    confirmPassword: "Test1234!",
+  })) {
+    await page.locator("[name=" + name + "]").fill(value);
+  }
+  await page.locator("button[type=submit]").click();
+  await page.locator("[name=otpCode]").fill("123456");
+  await page.locator("button[type=submit]").click();
+  await page.waitForURL("**/login");
+  await click("Forgot your password?");
+  await page.locator("[name=email]").fill("test@example.org");
+  await click("Send instructions");
+  await see("Check your inbox for reset instructions.");
+  await click("Enter reset code");
+  await page.locator("[name=email]").fill("test@example.org");
+  await page.locator("[name=token]").fill("test-code");
+  await page.locator("[name=newPassword]").fill("Changed1!");
+  await click("Update password");
+  await see("Password updated.");
+  await page.goto(url + "admin");
+  await page.waitForURL("**/login");
+  await page.locator("[name=emailOrUsername]").fill("example");
+  await page.locator("[name=password]").fill("test-only");
+  await click("Sign In");
+  await see("Admin dashboard");
+  await see("Skills: None listed");
+  assert.equal(renewals, 1);
+  await click("Admin dashboard");
+  await page.locator('nav a[href="/admin/skills"]').click();
+  await fits();
+  await click("+ Add record");
+  await page.locator("[name=name]").fill("React");
+  await click("Save");
+  await see("React");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await click("Edit");
+  await page.locator("[name=name]").fill("TypeScript");
+  await click("Save");
+  await see("TypeScript");
+  page.once("dialog", (dialog) => dialog.accept());
+  await click("Delete");
+  await see("No records found.");
+  await fits();
+  await page.goto(url + "profile");
+  await click("Log out");
+  await page.waitForURL("**/login");
+  assert.deepEqual(errors, []);
+  console.log("Mobile and desktop smoke checks passed");
+} finally {
+  await browser?.close();
+  server.httpServer.close();
+}
