@@ -74,8 +74,8 @@ export default function SignupPage() {
                 toast.success(response.message);
                 sessionStorage.setItem("email", values.email);
                 navigate("/verify-email");
-              } catch (error: any) {
-                toast.error(error.data.detail);
+              } catch (error) {
+                toast.error((error as {data?:{detail?:string}})?.data?.detail || "Registration failed");
               }
             }}
           >

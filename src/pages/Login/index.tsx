@@ -1,3 +1,7 @@
+import {useNavigate} from 'react-router'
+import {request,signIn} from '../../session'
+import {toast} from 'react-toastify'
+import type {LoginUserResponse} from '../../types/auth.types'
 import { NavLink } from "react-router-dom";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
@@ -12,6 +16,7 @@ const validationSchema = Yup.object({
 });
 
 export default function LoginPage() {
+  const navigate = useNavigate()
   return (
     <>
       <Helmet>
@@ -32,11 +37,14 @@ export default function LoginPage() {
               password: "",
             }}
             validationSchema={validationSchema}
-            onSubmit={(values) => {
-              console.log(values);
+            onSubmit={async values => {
+              try {
+                signIn(await request<LoginUserResponse>('auth/login','POST',values,false))
+                navigate('/profile',{replace:true})
+              } catch(error) {toast.error(String(error))}
             }}
           >
-            {({ touched, errors }) => (
+            {({ touched, errors, isSubmitting }) => (
               <Form className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -82,7 +90,7 @@ export default function LoginPage() {
                 </div>
 
                 <button
-                  type="submit"
+                  type="submit" disabled={isSubmitting}
                   className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl text-sm transition-all shadow-sm"
                 >
                   Sign In

@@ -1,8 +1,12 @@
+import {isAdmin,useSession} from '../session'
+import {Navigate} from 'react-router'
 import { Outlet } from "react-router-dom";
 import AdminSidebar from "../components/Admin/AdminSidebar";
 import AdminHeader from "../components/Admin/AdminHeader";
 
 export default function AdminLayout() {
+    const user = useSession()
+    if (!isAdmin(user)) return <Navigate replace to={user?'/profile':'/login'}/>
     return (
         <div className="flex min-h-screen bg-gray-50">
 

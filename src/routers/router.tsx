@@ -1,3 +1,4 @@
+import Recovery from '../pages/Recovery'
 import UserLayout from "../layouts/UserLayout";
 import LoginPage from "../pages/Login";
 import SignupPage from "../pages/Signup";
@@ -26,6 +27,8 @@ import VerifyEmailPage from "../pages/Signup/VerifyEmailPage";
 
 
 const ROUTES = [
+    {path:'/forgot-password',element:<Recovery/>},
+    {path:'/reset-password',element:<Recovery reset/>},
     // user routes
     {
         path: "/",
