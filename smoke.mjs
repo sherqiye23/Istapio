@@ -168,12 +168,30 @@ try {
   await page.locator("[name=email]").fill("test@example.org");
   await page.locator("[name=token]").fill("test-code");
   await page.locator("[name=newPassword]").fill("Changed1!");
+  await page.getByLabel("Confirm new password").fill("Mismatch1!");
+  await click("Update password");
+  await see("Passwords do not match");
+  await page.getByLabel("Confirm new password").fill("Changed1!");
   await click("Update password");
   await see("Password updated.");
   await page.goto(url + "admin");
   await page.waitForURL("**/login");
   await page.locator("[name=emailOrUsername]").fill("example");
   await page.locator("[name=password]").fill("test-only");
+  await page
+    .getByRole("button", { name: "Show password", exact: true })
+    .click();
+  assert.equal(
+    await page.locator("[name=password]").getAttribute("type"),
+    "text",
+  );
+  await page
+    .getByRole("button", { name: "Hide password", exact: true })
+    .click();
+  assert.equal(
+    await page.locator("[name=password]").getAttribute("type"),
+    "password",
+  );
   await click("Sign In");
   await see("Admin dashboard");
   await click("Try again");
