@@ -2,7 +2,14 @@ import TopicIcon from "../../components/TopicIcon";
 import Flight from "../../components/User/Flight";
 import { request } from "../../session";
 import { useEffect, useState } from "react";
-import { Form, Link, useParams, useSearchParams } from "react-router";
+import {
+  Form,
+  Link,
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router";
 import { useResource, type Item } from "../../catalog";
 import { Bookmark, ArrowUpRight, Search } from "lucide-react";
 
@@ -26,7 +33,25 @@ function Status({ error, retry }: { error?: string; retry: () => void }) {
       </button>
     </div>
   ) : (
-    <p role="status">Loading...</p>
+    <div
+      role="status"
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+    >
+      <span className="sr-only">Loading...</span>
+      {[1, 2, 3].map((n) => (
+        <div
+          key={n}
+          aria-hidden="true"
+          className="panel motion-safe:animate-pulse flex gap-4"
+        >
+          <span className="size-12 rounded-xl bg-blue-100" />
+          <div className="flex-1 space-y-2">
+            <div className="h-5 w-2/3 rounded bg-slate-200" />
+            <div className="h-4 w-1/2 rounded bg-slate-100" />
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }
 function savedIds(): string[] {
@@ -82,6 +107,7 @@ function Save({ id }: { id: string }) {
   );
 }
 function Cards({ items, kind }: { items: Item[]; kind: Kind }) {
+  const location = useLocation();
   if (!items.length)
     return (
       <p className="panel text-center bg-blue-50/60 text-slate-600">
@@ -94,7 +120,10 @@ function Cards({ items, kind }: { items: Item[]; kind: Kind }) {
         <Link
           className="panel flex items-center gap-4 hover:border-blue-400 hover:shadow-md motion-safe:hover:-translate-y-1 transition group"
           key={item.id}
-          to={"/" + kind + "/" + item.id}
+          state={
+            location.pathname === "/" + kind ? { fromList: kind } : undefined
+          }
+          to={"/" + kind + "/" + encodeURIComponent(item.id)}
         >
           <TopicIcon
             name={kind === "categories" ? item.name || "" : kind}
@@ -150,7 +179,9 @@ export default function Directory({
   ] as const;
   const saved = !preview && kind === "jobs" && params.has("saved");
   const ids = saved ? savedIds() : [];
-  const [limit, setLimit] = useState(24);
+  const limit = preview
+    ? 6
+    : Math.max(24, Math.floor(Number(params.get("limit"))) || 24);
   const rows = (data || []).filter(
     (row) =>
       (kind !== "jobs" || open(row)) &&
@@ -179,13 +210,17 @@ export default function Directory({
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
-    setParams(next, { replace: true });
-    setLimit(24);
+    if (key !== "limit") next.delete("limit");
+    setParams(next, { replace: true, preventScrollReset: true });
   }
   return (
     <section className="shell">
       <div className="flex justify-between items-center gap-3">
-        <h2 className="text-2xl font-bold capitalize">{kind}</h2>
+        {preview ? (
+          <h2 className="text-2xl font-bold capitalize">{kind}</h2>
+        ) : (
+          <h1 className="text-3xl font-bold capitalize">{kind}</h1>
+        )}
         {preview && (
           <Link className="link" to={"/" + kind}>
             All {kind} &rarr;
@@ -242,8 +277,10 @@ export default function Directory({
                 <button
                   className="link"
                   onClick={() => {
-                    setParams(saved ? { saved: "1" } : {}, { replace: true });
-                    setLimit(24);
+                    setParams(saved ? { saved: "1" } : {}, {
+                      replace: true,
+                      preventScrollReset: true,
+                    });
                   }}
                 >
                   Clear filters
@@ -271,7 +308,10 @@ export default function Directory({
         <Status error={error} retry={retry} />
       )}
       {!preview && rows.length > limit && (
-        <button className="link" onClick={() => setLimit(limit + 24)}>
+        <button
+          className="link"
+          onClick={() => update("limit", String(limit + 24))}
+        >
           Show more ({rows.length - limit})
         </button>
       )}
@@ -280,6 +320,8 @@ export default function Directory({
 }
 export function Detail({ kind }: { kind: Kind }) {
   const { id } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const {
     data: item,
     error,
@@ -287,13 +329,20 @@ export function Detail({ kind }: { kind: Kind }) {
   } = useResource<Item>(paths[kind] + "/" + encodeURIComponent(id || ""));
   return (
     <section className="shell">
-      <Link className="link" to={"/" + kind}>
-        &larr; All {kind}
-      </Link>
+      {location.state?.fromList === kind ? (
+        <button className="link" onClick={() => navigate(-1)}>
+          &larr; Back to results
+        </button>
+      ) : (
+        <Link className="link" to={"/" + kind}>
+          &larr; All {kind}
+        </Link>
+      )}
       {!item ? (
         <Status error={error} retry={retry} />
       ) : (
         <>
+          <title>{(item.title || item.name || kind) + " | Istapio"}</title>
           <article className="panel space-y-5">
             <h1 className="font-bold text-3xl">{item.title || item.name}</h1>
             {item.companyId && (
