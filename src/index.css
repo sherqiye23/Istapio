@@ -16,3 +16,12 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+@layer components {
+  .shell { @apply max-w-6xl mx-auto space-y-6 mb-12; }
+  .panel { @apply bg-white border border-slate-200 rounded-2xl p-5 break-words; }
+  .link { @apply text-blue-700 font-medium hover:underline; }
+  .field { @apply min-w-0 max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2; }
+  .primary { @apply rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-3; }
+}
+:focus-visible { outline: 2px solid #2563eb; outline-offset: 3px; }
+button:disabled { opacity: .55; cursor: wait; }
