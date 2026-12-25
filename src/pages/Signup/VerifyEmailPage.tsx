@@ -115,11 +115,17 @@ export default function VerifyEmailPage() {
             {({ touched, errors, isSubmitting }) => (
               <Form className="space-y-5">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <label
+                    htmlFor="otpCode"
+                    className="text-xs font-semibold text-slate-500 uppercase tracking-wider"
+                  >
                     Verification Code
                   </label>
-
                   <Field
+                    autoComplete="one-time-code"
+                    id="otpCode"
+                    aria-invalid={Boolean(touched.otpCode && errors.otpCode)}
+                    aria-describedby="otpCode-error"
                     name="otpCode"
                     type="text"
                     inputMode="numeric"
@@ -138,11 +144,13 @@ export default function VerifyEmailPage() {
                     }`}
                   />
 
-                  <ErrorMessage
-                    name="otpCode"
-                    component="p"
-                    className="text-xs text-red-500 text-center"
-                  />
+                  <div id="otpCode-error" role="alert">
+                    <ErrorMessage
+                      name="otpCode"
+                      component="p"
+                      className="text-xs text-red-500 text-center"
+                    />
+                  </div>
 
                   {!errors.otpCode && (
                     <p className="text-xs text-slate-400 text-center">

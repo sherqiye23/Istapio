@@ -1,3 +1,4 @@
+import PasswordInput from "../../components/PasswordInput";
 import { useNavigate } from "react-router";
 import { request, signIn } from "../../session";
 import { toast } from "react-toastify";
@@ -26,7 +27,9 @@ export default function LoginPage() {
           <div className="text-center space-y-1">
             <h2 className="text-2xl font-bold text-slate-900">
               Welcome back to{" "}
-              <span className="text-[var(--primary-color)]">Istapio</span>
+              <NavLink to="/" className="text-[var(--primary-color)]">
+                Istapio
+              </NavLink>
             </h2>
           </div>
 
@@ -55,11 +58,19 @@ export default function LoginPage() {
             {({ touched, errors, isSubmitting }) => (
               <Form className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <label
+                    htmlFor="emailOrUsername"
+                    className="text-xs font-semibold text-slate-500 uppercase tracking-wider"
+                  >
                     Email or Username
                   </label>
-
                   <Field
+                    autoComplete="username"
+                    id="emailOrUsername"
+                    aria-invalid={Boolean(
+                      touched.emailOrUsername && errors.emailOrUsername,
+                    )}
+                    aria-describedby="emailOrUsername-error"
                     name="emailOrUsername"
                     placeholder="email or username"
                     className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${
@@ -69,19 +80,28 @@ export default function LoginPage() {
                     }`}
                   />
 
-                  <ErrorMessage
-                    name="emailOrUsername"
-                    component="p"
-                    className="text-xs text-red-500"
-                  />
+                  <div id="emailOrUsername-error" role="alert">
+                    <ErrorMessage
+                      name="emailOrUsername"
+                      component="p"
+                      className="text-xs text-red-500"
+                    />
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  <label
+                    htmlFor="password"
+                    className="text-xs font-semibold text-slate-500 uppercase tracking-wider"
+                  >
                     Password
                   </label>
-
                   <Field
+                    as={PasswordInput}
+                    autoComplete="current-password"
+                    id="password"
+                    aria-invalid={Boolean(touched.password && errors.password)}
+                    aria-describedby="password-error"
                     name="password"
                     type="password"
                     placeholder="••••••••"
@@ -92,11 +112,13 @@ export default function LoginPage() {
                     }`}
                   />
 
-                  <ErrorMessage
-                    name="password"
-                    component="p"
-                    className="text-xs text-red-500"
-                  />
+                  <div id="password-error" role="alert">
+                    <ErrorMessage
+                      name="password"
+                      component="p"
+                      className="text-xs text-red-500"
+                    />
+                  </div>
                 </div>
 
                 <button
