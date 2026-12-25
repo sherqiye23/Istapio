@@ -1,3 +1,4 @@
+import TopicIcon from "../../../components/TopicIcon";
 import { Link } from "react-router";
 import { keys, resources, route, type Resource } from "../resources";
 import { useResource, type Item } from "../../../catalog";
@@ -6,7 +7,10 @@ function Count({ kind }: { kind: Resource }) {
   const { data, error } = useResource<Item[]>(kind);
   return (
     <Link className="panel hover:border-blue-500" to={route(kind)}>
-      {resources[kind]}
+      <div className="flex items-center gap-3">
+        <TopicIcon name={resources[kind]} index={keys.indexOf(kind)} />
+        {resources[kind]}
+      </div>
       <strong className="block mt-4 text-2xl">
         {error ? "Unavailable" : (data?.length ?? "...")}
       </strong>

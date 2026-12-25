@@ -1,3 +1,4 @@
+import { UserRound, Sparkles, Building2 } from "lucide-react";
 import { Link, Navigate } from "react-router";
 import { isAdmin, useSession } from "../../../session";
 import { useResource } from "../../../catalog";
@@ -30,7 +31,11 @@ function Account() {
     );
   return (
     <>
-      <article className="panel space-y-2">
+      <article className="panel space-y-2 border-blue-200 bg-gradient-to-r from-blue-50 to-teal-50">
+        <UserRound
+          className="size-12 p-2 rounded-2xl bg-blue-600 text-white"
+          aria-hidden="true"
+        />
         <h2 className="text-2xl font-semibold">
           {user.firstName} {user.lastName}
         </h2>
@@ -48,7 +53,13 @@ function Account() {
       </article>
       <div className="grid gap-5 md:grid-cols-2">
         <section className="panel space-y-4">
-          <h2 className="text-lg font-semibold">Skills</h2>
+          <h2 className="text-lg font-semibold">
+            <Sparkles
+              aria-hidden="true"
+              className="inline mr-2 text-violet-600"
+            />
+            Skills
+          </h2>
           {user.skills?.length ? (
             <ul className="flex flex-wrap gap-2">
               {user.skills.map((skill) => (
@@ -65,7 +76,13 @@ function Account() {
           )}
         </section>
         <section className="panel space-y-4">
-          <h2 className="text-lg font-semibold">My companies</h2>
+          <h2 className="text-lg font-semibold">
+            <Building2
+              aria-hidden="true"
+              className="inline mr-2 text-teal-700"
+            />
+            My companies
+          </h2>
           {user.companies?.length ? (
             <ul className="space-y-3">
               {user.companies.map((company) => (

@@ -47,3 +47,20 @@ form.panel label:has(.field) {
   gap: 0.4rem;
   min-width: 0;
 }
+
+body {
+  background: #f4f7ff;
+}
+.hero {
+  background:
+    radial-gradient(ellipse at 95% 120%, #0895ac, transparent 58%),
+    linear-gradient(115deg, #142660, #234ac4 62%, #5354d6);
+}
+.panel {
+  box-shadow: 0 4px 16px #203b8108;
+}
+.account-bg {
+  background:
+    radial-gradient(circle at 10% 20%, #cde7ff, transparent 48%),
+    radial-gradient(circle at 90% 80%, #d3f8ef, transparent 50%), #eff0ff;
+}
