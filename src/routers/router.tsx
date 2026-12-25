@@ -10,13 +10,9 @@ import Profile from "../pages/User/Profile";
 // admin
 import AdminLayout from "../layouts/AdminLayout";
 import AdminDashboard from "../pages/Admin/Dashboard";
-import AdminJobsPage from "../pages/Admin/Jobs";
-import AdminCompaniesPage from "../pages/Admin/Companies";
-import AdminUsersPage from "../pages/Admin/Users";
-import AdminSettingsPage from "../pages/Admin/Settings";
-import AdminCategoriesPage from "../pages/Admin/Categories";
-import AdminVacationTypesPage from "../pages/Admin/Vacation Types";
-import AdminSkillsPage from "../pages/Admin/Skills";
+import {keys,route} from '../pages/Admin/resources'
+import {lazy,Suspense} from 'react'
+const Manager=lazy(()=>import('../pages/Admin/Manager'))
 import VerifyEmailPage from "../pages/Signup/VerifyEmailPage";
 
 
@@ -79,34 +75,10 @@ const ROUTES = [
                 index: true, // handles /admin
                 element: <AdminDashboard />
             },
-            {
-                path: "categories", // /admin/categories
-                element: <AdminCategoriesPage />
-            },
-            {
-                path: "companies", // /admin/companies
-                element: <AdminCompaniesPage />
-            },
-            {
-                path: "jobs", // /admin/jobs
-                element: <AdminJobsPage />
-            },
-            {
-                path: "vacation-types", // /admin/vacation-types
-                element: <AdminVacationTypesPage />
-            },
-            {
-                path: "skills", // /admin/skills
-                element: <AdminSkillsPage />
-            },
-            {
-                path: "users", // /admin/users
-                element: <AdminUsersPage />
-            },
-            {
-                path: "settings", // /admin/settings
-                element: <AdminSettingsPage />
-            }
+            ...keys.map(kind=>({
+                path:route(kind),
+                element:<Suspense fallback="Loading..."><Manager key={kind} kind={kind}/></Suspense>
+            }))
         ]
     },
     // login and signup routes
