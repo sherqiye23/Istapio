@@ -227,6 +227,10 @@ try {
   assert.equal(renewals, 1);
   await click("Admin dashboard");
   const adminButton = (name) => page.getByRole("button", { name, exact: true });
+  await see("Upcoming deadlines");
+  await see("Engineer");
+  await see("12 Oct 2099");
+  await see("Expired");
   await adminButton("Dark mode").click();
   await page.reload();
   await adminButton("Light mode").click();

@@ -1,3 +1,4 @@
+import type { Item } from "../../catalog";
 export const resources = {
   categories: "Categories",
   companies: "Companies",
@@ -14,3 +15,9 @@ export const route = (key: Resource) =>
     : key === "vacationtypes"
       ? "vacation-types"
       : key;
+
+export function jobStatus(job: Item) {
+  if (!job.isActive) return "Inactive";
+  if (job.lastDate && Date.parse(job.lastDate) < Date.now()) return "Expired";
+  return "Open";
+}
