@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { toast } from "react-toastify";
 import { useResource, type Item } from "../../catalog";
 import { request } from "../../session";
@@ -248,6 +248,9 @@ function Editor({
 
 export default function Manager({ kind }: { kind: Resource }) {
   const { data, error, retry } = useResource<Item[]>(kind);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [pending, setPending] = useState<Item | null>(null);
+  const [failure, setFailure] = useState("");
   const [edit, setEdit] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
@@ -257,20 +260,61 @@ export default function Manager({ kind }: { kind: Resource }) {
   );
   const index = Math.min(page, Math.max(0, Math.ceil(rows.length / 12) - 1));
   async function remove(row: Item) {
-    if (!confirm("Delete " + label(row) + "? This cannot be undone.")) return;
+    if (busy) return;
+    setFailure("");
     setBusy(true);
     try {
       await request(kind + "/" + row.id, "DELETE");
+      dialog.current?.close();
       toast.success("Deleted");
       retry();
     } catch (e) {
-      toast.error(String(e));
+      setFailure(String(e));
     } finally {
       setBusy(false);
     }
   }
   return (
     <section className="space-y-5">
+      <dialog
+        ref={dialog}
+        aria-labelledby="delete-title"
+        aria-describedby="delete-body"
+        className="m-auto w-[min(92vw,26rem)] rounded-2xl p-6 shadow-xl backdrop:bg-slate-950/50"
+        onCancel={(e) => {
+          if (busy) e.preventDefault();
+        }}
+        onClose={() => setPending(null)}
+      >
+        <h2 id="delete-title" className="text-xl font-bold">
+          Delete record?
+        </h2>
+        <p id="delete-body" className="my-4 break-words">
+          This will permanently delete{" "}
+          <strong>{pending && label(pending)}</strong> from {resources[kind]}.
+        </p>
+        {failure && (
+          <p role="alert" className="text-red-700 mb-3">
+            {failure}
+          </p>
+        )}
+        <div className="flex justify-end gap-3">
+          <button
+            className="field"
+            disabled={busy}
+            onClick={() => dialog.current?.close()}
+          >
+            Cancel
+          </button>
+          <button
+            disabled={busy || !pending}
+            className="bg-red-700 rounded-xl px-4 py-2 text-white"
+            onClick={() => pending && remove(pending)}
+          >
+            {busy ? "Deleting..." : "Confirm deletion"}
+          </button>
+        </div>
+      </dialog>
       <div className="flex flex-wrap justify-between items-center gap-3">
         <h1 className="font-bold text-2xl">{resources[kind]}</h1>
         {edit === null && (
@@ -336,7 +380,11 @@ export default function Manager({ kind }: { kind: Resource }) {
                     <button
                       className="text-red-700"
                       disabled={busy}
-                      onClick={() => remove(row)}
+                      onClick={() => {
+                        setPending(row);
+                        setFailure("");
+                        dialog.current?.showModal();
+                      }}
                     >
                       Delete
                     </button>
