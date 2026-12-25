@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { request } from "../../session";
+import { useEffect, useState } from "react";
 import { Form, Link, useParams, useSearchParams } from "react-router";
 import { useResource, type Item } from "../../catalog";
 import { Bookmark, ArrowUpRight, Search } from "lucide-react";
@@ -33,6 +34,33 @@ function savedIds(): string[] {
     return [];
   }
 }
+function JobViews({ job }: { job: Item }) {
+  const [recorded, setRecorded] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const timer = setTimeout(() => {
+      request("jobposts/" + encodeURIComponent(job.id) + "/view", "POST")
+        .then(() => {
+          if (active) setRecorded(true);
+        })
+        .catch(() => {
+          /* Keep the last known count if tracking is unavailable. */
+        });
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [job.id]);
+  if (typeof job.viewCount !== "number") return null;
+  const count = job.viewCount + Number(recorded);
+  return (
+    <p className="text-sm text-slate-500">
+      {count} {count === 1 ? "view" : "views"}
+    </p>
+  );
+}
+
 function Save({ id }: { id: string }) {
   const [saved, setSaved] = useState(() => savedIds().includes(id));
   return (
@@ -240,6 +268,7 @@ export function Detail({ kind }: { kind: Kind }) {
                       : "Open"
                     : "Closed"}
                 </p>
+                <JobViews key={"views-" + item.id} job={item} />
                 <Save key={item.id} id={item.id} />
                 <p className="text-sm text-slate-600">
                   Applications are handled by the employer. Check the listing

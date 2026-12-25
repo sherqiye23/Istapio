@@ -23,7 +23,8 @@ try {
     refreshToken: "test",
   };
   let skills = [],
-    renewals = 0;
+    renewals = 0,
+    views = 0;
   const job = {
     id: "j",
     title: "Designer",
@@ -41,7 +42,11 @@ try {
     const path = target.pathname.split("/api/")[1];
     let data = [];
     if (path === "jobposts") data = [job];
-    if (path === "jobposts/j") data = job;
+    if (path === "jobposts/j") data = { ...job, viewCount: 7 };
+    if (path === "jobposts/j/view" && req.method() === "POST") {
+      views++;
+      return route.fulfill({ status: 204 });
+    }
     if (path === "categories") data = [{ id: "c", name: "Design" }];
     if (path === "companies")
       return route.fulfill({ status: 400, json: { detail: "Unavailable" } });
@@ -86,6 +91,7 @@ try {
   await click("Designer");
   await click("Save on this device");
   await see("Saved on this device");
+  await see("8 views");
   await page.goto(url + "companies");
   await see("Try again");
   await page.goto(url + "signup");
@@ -139,6 +145,7 @@ try {
   await page.goto(url + "profile");
   await click("Log out");
   await page.waitForURL("**/login");
+  assert.equal(views, 1);
   assert.deepEqual(errors, []);
   console.log("Mobile and desktop smoke checks passed");
 } finally {
