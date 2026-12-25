@@ -188,6 +188,9 @@ try {
   await click("Confirm deletion");
   await see("No records found.");
   await fits();
+  await page.goto(url);
+  await see("Designer");
+  await fits();
   await page.goto(url + "profile");
   await see("No companies linked yet.");
   await see("No skills listed yet.");

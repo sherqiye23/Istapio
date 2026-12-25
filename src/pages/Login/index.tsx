@@ -21,7 +21,7 @@ export default function LoginPage() {
       <Helmet>
         <title>Sign In | Istapio</title>
       </Helmet>
-      <div className="min-h-screen bg-slate-50/50 flex items-center justify-center p-6 font-sans">
+      <div className="min-h-screen account-bg flex items-center justify-center p-6 font-sans">
         <div className="w-full max-w-md bg-white border border-slate-100 p-8 rounded-2xl shadow-sm space-y-6">
           <div className="text-center space-y-1">
             <h2 className="text-2xl font-bold text-slate-900">

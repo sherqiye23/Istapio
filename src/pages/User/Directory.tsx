@@ -1,3 +1,5 @@
+import TopicIcon from "../../components/TopicIcon";
+import Flight from "../../components/User/Flight";
 import { request } from "../../session";
 import { useEffect, useState } from "react";
 import { Form, Link, useParams, useSearchParams } from "react-router";
@@ -81,34 +83,45 @@ function Save({ id }: { id: string }) {
 }
 function Cards({ items, kind }: { items: Item[]; kind: Kind }) {
   if (!items.length)
-    return <p className="panel text-slate-600">No {kind} found.</p>;
+    return (
+      <p className="panel text-center bg-blue-50/60 text-slate-600">
+        No {kind} found.
+      </p>
+    );
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((item) => (
+      {items.map((item, index) => (
         <Link
-          className="panel hover:border-blue-500 hover:shadow-md transition group"
+          className="panel flex items-center gap-4 hover:border-blue-400 hover:shadow-md motion-safe:hover:-translate-y-1 transition group"
           key={item.id}
           to={"/" + kind + "/" + item.id}
         >
-          <ArrowUpRight
-            className="float-right text-blue-600 group-hover:translate-x-1"
-            size={20}
+          <TopicIcon
+            name={kind === "categories" ? item.name || "" : kind}
+            index={index}
           />
-          {item.companyName && (
-            <p className="text-sm text-blue-700 mb-2">{item.companyName}</p>
-          )}
-          <h3 className="font-semibold text-lg">{item.title || item.name}</h3>
-          <p className="text-sm text-slate-500 mt-2">
-            {[
-              item.categoryName,
-              item.vacationTypeName,
-              item.subCategories?.length
-                ? item.subCategories.length + " subcategories"
-                : "",
-            ]
-              .filter(Boolean)
-              .join(" / ")}
-          </p>
+          <div className="flex-1 min-w-0">
+            {item.companyName && (
+              <p className="text-sm text-blue-700 mb-2">{item.companyName}</p>
+            )}
+            <h3 className="font-semibold text-lg">{item.title || item.name}</h3>
+            <p className="text-sm text-slate-500 mt-1 empty:hidden">
+              {[
+                item.categoryName,
+                item.vacationTypeName,
+                item.subCategories?.length
+                  ? item.subCategories.length + " subcategories"
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" / ")}
+            </p>
+          </div>
+          <ArrowUpRight
+            aria-hidden="true"
+            className="shrink-0 text-slate-400 group-hover:text-blue-600"
+            size={19}
+          />
         </Link>
       ))}
     </div>
@@ -348,14 +361,14 @@ export function Detail({ kind }: { kind: Kind }) {
 export function Home() {
   return (
     <>
-      <section className="shell rounded-3xl bg-gradient-to-br from-blue-50 to-indigo-100 px-6 py-14 md:p-16">
-        <h1 className="text-4xl md:text-6xl font-bold tracking-tight max-w-2xl">
+      <section className="shell relative overflow-hidden rounded-3xl hero px-5 py-10 sm:p-12 lg:p-16">
+        <h1 className="relative text-white text-4xl md:text-5xl lg:text-[3.5rem] lg:leading-[1.1] font-bold tracking-tight max-w-[640px]">
           Find the career that{" "}
-          <span className="text-blue-600">accelerates</span> your growth.
+          <span className="text-teal-200">accelerates</span> your growth.
         </h1>
         <Form
           action="/jobs"
-          className="flex gap-2 max-w-xl bg-white shadow-sm rounded-2xl p-2 items-center"
+          className="relative flex gap-2 max-w-xl bg-white shadow-lg rounded-2xl p-2 items-center"
         >
           <Search className="ml-2 text-slate-500" size={20} />
           <input
@@ -366,6 +379,7 @@ export function Home() {
           />
           <button className="primary">Search</button>
         </Form>
+        <Flight />
       </section>
       <Directory kind="categories" preview />
       <Directory kind="jobs" preview />
