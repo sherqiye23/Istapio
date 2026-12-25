@@ -1,17 +1,11 @@
+import Directory, {Detail,Home} from '../pages/User/Directory'
 import Recovery from '../pages/Recovery'
 import UserLayout from "../layouts/UserLayout";
 import LoginPage from "../pages/Login";
 import SignupPage from "../pages/Signup";
 import AboutPage from "../pages/User/About";
-import CompaniesPage from "../pages/User/Companies";
-import CompanyDetailPage from "../pages/User/Companies/CompanyDetailPage";
-import Home from "../pages/User/Home";
 import NotFound from "../pages/User/NotFound";
 import Profile from "../pages/User/Profile";
-import CategoriesPage from "../pages/User/Categories";
-import CategoryDetailPage from "../pages/User/Categories/CategoryDetailPage";
-import JobsPage from "../pages/User/Jobs";
-import JobDetailPage from "../pages/User/Jobs/JobDetailPage";
 
 // admin
 import AdminLayout from "../layouts/AdminLayout";
@@ -44,27 +38,27 @@ const ROUTES = [
             },
             {
                 path: "/jobs",
-                element: <JobsPage />
+                element: <Directory kind="jobs"/>
             },
             {
-                path: "/jobs/:jobTitle",
-                element: <JobDetailPage />
+                path: "/jobs/:id",
+                element: <Detail kind="jobs"/>
             },
             {
                 path: "/companies",
-                element: <CompaniesPage />
+                element: <Directory kind="companies"/>
             },
             {
-                path: "/companies/:companyName",
-                element: <CompanyDetailPage />
+                path: "/companies/:id",
+                element: <Detail kind="companies"/>
             },
             {
                 path: "/categories",
-                element: <CategoriesPage />
+                element: <Directory kind="categories"/>
             },
             {
-                path: "/categories/:categoryName",
-                element: <CategoryDetailPage />
+                path: "/categories/:id",
+                element: <Detail kind="categories"/>
             },
             {
                 path: "/about",
