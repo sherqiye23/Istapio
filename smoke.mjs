@@ -128,6 +128,19 @@ try {
   await click("← Back to results");
   await see("1 result");
   assert.equal(await page.getByLabel("Employer").inputValue(), "Example");
+  await click("Saved jobs");
+  await page
+    .getByRole("button", { name: "Remove from saved jobs: Designer" })
+    .click();
+  await see("No saved jobs yet. Use the bookmark on a job to save it here.");
+  await click("Show all jobs");
+  await page
+    .getByRole("button", { name: "Save on this device: Designer" })
+    .click();
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Remove from saved jobs: Designer" })
+    .waitFor();
   await page.goto(url + "not-found");
   await click("Back to Home");
   await see("Designer");
