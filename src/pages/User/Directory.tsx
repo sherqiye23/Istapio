@@ -124,7 +124,17 @@ export default function Directory({
   const { data, error, retry } = useResource<Item[]>(paths[kind]);
   const [params, setParams] = useSearchParams();
   const query = preview ? "" : params.get("q") || "";
-  const type = preview ? "" : params.get("type") || "";
+  const filter = (key: string) =>
+    !preview && kind === "jobs" ? params.get(key) || "" : "";
+  const type = filter("type"),
+    category = filter("category"),
+    company = filter("company");
+  const byDeadline = filter("sort") === "deadline";
+  const choices = [
+    ["category", "Category", "categoryName", "All categories"],
+    ["company", "Employer", "companyName", "All employers"],
+    ["type", "Job type", "vacationTypeName", "All job types"],
+  ] as const;
   const saved = !preview && kind === "jobs" && params.has("saved");
   const ids = saved ? savedIds() : [];
   const [limit, setLimit] = useState(24);
@@ -132,6 +142,8 @@ export default function Directory({
     (row) =>
       (kind !== "jobs" || open(row)) &&
       (!saved || ids.includes(row.id)) &&
+      (!category || row.categoryName === category) &&
+      (!company || row.companyName === company) &&
       (!type || row.vacationTypeName === type) &&
       (!preview || !row.parentId) &&
       [
@@ -145,6 +157,11 @@ export default function Directory({
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
+  if (byDeadline) {
+    const deadline = (row: Item) =>
+      row.lastDate ? Date.parse(row.lastDate) : Infinity;
+    rows.sort((a, b) => deadline(a) - deadline(b));
+  }
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
@@ -165,7 +182,7 @@ export default function Directory({
       {!preview && (
         <div className="flex flex-wrap gap-3">
           <input
-            className="field flex-1"
+            className="field w-full md:flex-1 md:min-w-52"
             type="search"
             aria-label={"Search " + kind}
             placeholder={"Search " + kind}
@@ -174,19 +191,51 @@ export default function Directory({
           />
           {kind === "jobs" && (
             <>
+              {choices.map(([key, label, field, placeholder]) => {
+                const values = new Set(
+                  data
+                    ?.filter(open)
+                    .map((j) => j[field])
+                    .filter((v): v is string => !!v),
+                );
+                if (filter(key)) values.add(filter(key));
+                return (
+                  <select
+                    key={key}
+                    className="field w-full sm:w-auto"
+                    aria-label={label}
+                    value={filter(key)}
+                    onChange={(e) => update(key, e.target.value)}
+                  >
+                    <option value="">{placeholder}</option>
+                    {[...values]
+                      .sort((a, b) => a.localeCompare(b))
+                      .map((v) => (
+                        <option key={v}>{v}</option>
+                      ))}
+                  </select>
+                );
+              })}
               <select
                 className="field"
-                aria-label="Job type"
-                value={type}
-                onChange={(e) => update("type", e.target.value)}
+                aria-label="Sort jobs"
+                value={byDeadline ? "deadline" : ""}
+                onChange={(e) => update("sort", e.target.value)}
               >
-                <option value="">All job types</option>
-                {Array.from(
-                  new Set(data?.map((j) => j.vacationTypeName).filter(Boolean)),
-                ).map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
+                <option value="">Default order</option>
+                <option value="deadline">Closing soonest</option>
               </select>
+              {(category || company || type || query || byDeadline) && (
+                <button
+                  className="link"
+                  onClick={() => {
+                    setParams(saved ? { saved: "1" } : {}, { replace: true });
+                    setLimit(24);
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
               <button
                 className="link"
                 aria-pressed={saved}
@@ -197,6 +246,11 @@ export default function Directory({
             </>
           )}
         </div>
+      )}
+      {!preview && data && (
+        <p role="status" className="text-sm text-slate-600">
+          {rows.length} {rows.length === 1 ? "result" : "results"}
+        </p>
       )}
       {data ? (
         <Cards items={rows.slice(0, preview ? 6 : limit)} kind={kind} />
