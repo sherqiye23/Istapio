@@ -159,8 +159,15 @@ try {
   await page.locator("[name=name]").fill("TypeScript");
   await click("Save");
   await see("TypeScript");
-  page.once("dialog", (dialog) => dialog.accept());
   await click("Delete");
+  await page.getByRole("dialog").getByText("TypeScript").waitFor();
+  await page.keyboard.press("Escape");
+  assert.equal(skills.length, 1);
+  await click("Delete");
+  await click("Cancel");
+  assert.equal(skills.length, 1);
+  await click("Delete");
+  await click("Confirm deletion");
   await see("No records found.");
   await fits();
   await page.goto(url + "profile");
