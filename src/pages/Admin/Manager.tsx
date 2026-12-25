@@ -4,6 +4,23 @@ import { useResource, type Item } from "../../catalog";
 import { request } from "../../session";
 import { resources, type Resource } from "./resources";
 
+function allowedParents(rows: Item[], exclude?: string) {
+  if (!exclude) return rows;
+  const children = new Map<string, string[]>();
+  for (const row of rows) {
+    if (row.parentId) {
+      const list = children.get(row.parentId) ?? [];
+      list.push(row.id);
+      children.set(row.parentId, list);
+    }
+  }
+  const blocked = new Set([exclude]);
+  for (const key of blocked) {
+    for (const child of children.get(key) ?? []) blocked.add(child);
+  }
+  return rows.filter((row) => !blocked.has(row.id));
+}
+
 function Lookup({
   kind,
   name,
@@ -28,6 +45,8 @@ function Lookup({
         </select>
       </div>
     );
+  const choices = allowedParents(data ?? [], exclude);
+  const missing = value && !choices.some((row) => row.id === value);
   return (
     <select
       key={data ? "ready" : "loading"}
@@ -43,13 +62,14 @@ function Lookup({
             : "Select an option"
           : "Loading..."}
       </option>
-      {data
-        ?.filter((r) => r.id !== exclude)
-        .map((r) => (
-          <option key={r.id} value={r.id}>
-            {r.name}
-          </option>
-        ))}
+      {missing && (
+        <option value={value}>Current selection (unavailable)</option>
+      )}
+      {choices.map((r) => (
+        <option key={r.id} value={r.id}>
+          {r.name}
+        </option>
+      ))}
     </select>
   );
 }
@@ -90,14 +110,35 @@ function Editor({
       onSubmit={async (event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
+        if (busy) return;
+        for (const name of [
+          "title",
+          "name",
+          "Name",
+          "key",
+          "description",
+          "Description",
+        ]) {
+          const raw = form.get(name);
+          if (typeof raw === "string") {
+            if (!raw.trim()) {
+              setFailure("Required fields cannot contain only spaces.");
+              return;
+            }
+            form.set(name, raw.trim());
+          }
+        }
         if (id) form.set(company ? "Id" : "id", id);
         const fields: Record<string, unknown> = Object.fromEntries(form);
         if (kind === "categories" && !fields.parentId) fields.parentId = null;
         if (jobs) {
           fields.isActive = form.has("isActive");
-          fields.lastDate = fields.lastDate
-            ? fields.lastDate + "T23:59:59Z"
-            : null;
+          fields.lastDate =
+            data?.lastDate && fields.lastDate === data.lastDate.slice(0, 10)
+              ? data.lastDate
+              : fields.lastDate
+                ? fields.lastDate + "T23:59:59Z"
+                : null;
         }
         if (company && !(form.get("Logo") as File)?.size) form.delete("Logo");
         setBusy(true);

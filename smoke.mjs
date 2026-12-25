@@ -26,6 +26,14 @@ try {
     renewals = 0,
     profiles = 0,
     views = 0;
+  let editedJob;
+  const deadline = "2099-08-05T10:45:30Z";
+  const categories = [
+    { id: "c", name: "Design" },
+    { id: "c1", name: "Web", parentId: "c" },
+    { id: "c2", name: "UX", parentId: "c1" },
+    { id: "c3", name: "Science" },
+  ];
   const job = {
     id: "j",
     title: "Designer",
@@ -55,12 +63,26 @@ try {
           lastDate: "2099-10-12",
         },
       ];
-    if (path === "jobposts/j") data = { ...job, viewCount: 7 };
+
     if (path === "jobposts/j/view" && req.method() === "POST") {
       views++;
       return route.fulfill({ status: 204 });
     }
-    if (path === "categories") data = [{ id: "c", name: "Design" }];
+    if (path === "categories") data = categories;
+    if (path === "categories/c") data = categories[0];
+    if (path === "vacationtypes") data = [{ id: "v", name: "Full time" }];
+    if (path === "settings") data = [];
+    if (path === "jobposts/j") {
+      if (req.method() === "PUT") editedJob = req.postDataJSON();
+      data = {
+        ...job,
+        categoryId: "c",
+        vacationTypeId: "v",
+        description: "Existing job",
+        lastDate: deadline,
+        viewCount: 7,
+      };
+    }
     if (path === "companies")
       return route.fulfill({ status: 400, json: { detail: "Unavailable" } });
     if (path === "auth/login") data = account;
@@ -220,11 +242,51 @@ try {
   await page.keyboard.press("Escape");
   assert.equal(skills.length, 1);
   await click("Delete");
-  await click("Cancel");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   assert.equal(skills.length, 1);
   await click("Delete");
   await click("Confirm deletion");
   await see("No records found.");
+  await page.locator('nav a[href="/admin/categories"]').click();
+  await page.getByRole("button", { name: "Edit" }).first().click();
+  await page
+    .locator("[name=parentId] option[value=c3]")
+    .waitFor({ state: "attached" });
+  assert.deepEqual(
+    await page.locator("[name=parentId] option").allTextContents(),
+    ["No parent", "Science"],
+  );
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.locator('nav a[href="/admin/jobs"]').click();
+  await page.getByRole("button", { name: "Edit" }).first().click();
+  await page
+    .locator("[name=vacationTypeId] option[value=v]")
+    .waitFor({ state: "attached" });
+  await page
+    .locator("[name=categoryId] option[value=c]")
+    .waitFor({ state: "attached" });
+  await page.locator("[name=title]").fill("  Updated job  ");
+  await click("Save");
+  await see("+ Add record");
+  assert.equal(editedJob.lastDate, deadline);
+  assert.equal(editedJob.title, "Updated job");
+  assert.equal(editedJob.categoryId, "c");
+  assert.equal(editedJob.vacationTypeId, "v");
+  assert.equal(editedJob.isActive, true);
+  await page.locator('nav a[href="/admin/settings"]').click();
+  await click("+ Add record");
+  await page.locator("[name=key]").fill("   ");
+  await page.locator("[name=value]").fill("Test");
+  await click("Save");
+  await see("Required fields cannot contain only spaces.");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.locator('nav a[href="/admin/vacation-types"]').click();
+  await see("Full time");
+  await page.locator('nav a[href="/admin/companies"]').click();
+  await see("Retry");
+  await click("+ Add record");
+  await page.locator("[type=file]").waitFor();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await fits();
   await page.goto(url);
   await see("Designer");
