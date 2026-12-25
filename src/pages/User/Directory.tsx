@@ -1,112 +1,291 @@
-import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
-import { useResource, type Item } from '../../catalog'
-import { Bookmark, ArrowUpRight, Search } from 'lucide-react'
+import { useState } from "react";
+import { Form, Link, useParams, useSearchParams } from "react-router";
+import { useResource, type Item } from "../../catalog";
+import { Bookmark, ArrowUpRight, Search } from "lucide-react";
 
-const paths = {jobs:'jobposts',companies:'companies',categories:'categories'}
-type Kind = keyof typeof paths
-function open(job:Item) {
-  return job.isActive && (!job.lastDate || Date.parse(job.lastDate)>=Date.now())
+const paths = {
+  jobs: "jobposts",
+  companies: "companies",
+  categories: "categories",
+};
+type Kind = keyof typeof paths;
+function open(job: Item) {
+  return (
+    job.isActive && (!job.lastDate || Date.parse(job.lastDate) >= Date.now())
+  );
 }
-function Status({error,retry}:{error?:string,retry:()=>void}){
-  return error ? <div role="alert" className="panel">Could not load this information. <button className="link" onClick={retry}>Try again</button></div> : <p role="status">Loading...</p>
-}
-function savedIds():string[]{
-  try{return JSON.parse(localStorage.getItem('savedJobs')||'[]')}catch{return []}
-}
-function Save({id}:{id:string}){
-  const [saved,setSaved]=useState(()=>savedIds().includes(id))
-  return <button aria-pressed={saved} className="link flex items-center gap-2" onClick={()=>{
-    const ids=savedIds().filter(key=>key!==id)
-    if(!saved) ids.push(id)
-    localStorage.setItem('savedJobs',JSON.stringify(ids))
-    setSaved(!saved)
-  }}><Bookmark size={18} fill={saved?'currentColor':'none'}/>{saved?'Saved on this device':'Save on this device'}</button>
-}
-function Cards({items,kind}:{items:Item[],kind:Kind}){
-  if(!items.length)return <p className="panel text-slate-600">No {kind} found.</p>
-  return <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map(item=>
-    <Link className="panel hover:border-blue-500 hover:shadow-md transition group" key={item.id} to={'/'+kind+'/'+item.id}>
-      <ArrowUpRight className="float-right text-blue-600 group-hover:translate-x-1" size={20}/>
-      {item.companyName && <p className="text-sm text-blue-700 mb-2">{item.companyName}</p>}
-      <h3 className="font-semibold text-lg">{item.title || item.name}</h3>
-      <p className="text-sm text-slate-500 mt-2">{[item.categoryName,item.vacationTypeName,item.subCategories?.length ? item.subCategories.length+' subcategories':''].filter(Boolean).join(' / ')}</p>
-    </Link>)}</div>
-}
-export default function Directory({kind,preview=false}:{kind:Kind,preview?:boolean}){
-  const {data,error,retry}=useResource<Item[]>(paths[kind])
-  const [params,setParams]=useSearchParams()
-  const query=preview?'':params.get('q')||''
-  const type=preview?'':params.get('type')||''
-  const saved=!preview && kind==='jobs' && params.has('saved')
-  const ids=saved?savedIds():[]
-  const [limit,setLimit]=useState(24)
-  const rows=(data||[]).filter(row=>
-    (kind!=='jobs'||open(row)) && (!saved||ids.includes(row.id)) &&
-    (!type||row.vacationTypeName===type) && (!preview||!row.parentId) &&
-    [row.name,row.title,row.companyName,row.categoryName,row.vacationTypeName].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
-  function update(key:string,value:string){
-    const next=new URLSearchParams(params)
-    if(value)next.set(key,value)
-    else next.delete(key)
-    setParams(next,{replace:true})
-    setLimit(24)
-  }
-  return <section className="shell">
-    <div className="flex justify-between items-center gap-3">
-      <h2 className="text-2xl font-bold capitalize">{kind}</h2>
-      {preview && <Link className="link" to={'/'+kind}>All {kind} &rarr;</Link>}
+function Status({ error, retry }: { error?: string; retry: () => void }) {
+  return error ? (
+    <div role="alert" className="panel">
+      Could not load this information.{" "}
+      <button className="link" onClick={retry}>
+        Try again
+      </button>
     </div>
-    {!preview && <div className="flex flex-wrap gap-3">
-      <input className="field flex-1" type="search" aria-label={'Search '+kind} placeholder={'Search '+kind} value={query} onChange={e=>update('q',e.target.value)}/>
-      {kind==='jobs' && <>
-        <select className="field" aria-label="Job type" value={type} onChange={e=>update('type',e.target.value)}>
-          <option value="">All job types</option>
-          {Array.from(new Set(data?.map(j=>j.vacationTypeName).filter(Boolean))).map(t=><option key={t}>{t}</option>)}
-        </select>
-        <button className="link" aria-pressed={saved} onClick={()=>update('saved',saved?'':'1')}>{saved?'Show all jobs':'Saved jobs'}</button>
-      </>}
-    </div>}
-    {data ? <Cards items={rows.slice(0,preview?6:limit)} kind={kind}/> : <Status error={error} retry={retry}/>}
-    {!preview && rows.length>limit && <button className="link" onClick={()=>setLimit(limit+24)}>Show more ({rows.length-limit})</button>}
-  </section>
+  ) : (
+    <p role="status">Loading...</p>
+  );
 }
-export function Detail({kind}:{kind:Kind}){
-  const {id}=useParams()
-  const {data:item,error,retry}=useResource<Item>(paths[kind]+'/'+encodeURIComponent(id||''))
-  return <section className="shell">
-    <Link className="link" to={'/'+kind}>&larr; All {kind}</Link>
-    {!item ? <Status error={error} retry={retry}/> : <>
-      <article className="panel space-y-5">
-        <h1 className="font-bold text-3xl">{item.title||item.name}</h1>
-        {item.companyId && <Link className="link block" to={'/companies/'+item.companyId}>{item.companyName}</Link>}
-        {item.categoryId && <Link className="link block" to={'/categories/'+item.categoryId}>{item.categoryName}</Link>}
-        <p>{item.vacationTypeName}</p>
-        <p className="whitespace-pre-line">{item.description}</p>
-        {item.requirements && <><h2 className="font-semibold">Requirements</h2><p className="whitespace-pre-line">{item.requirements}</p></>}
-        {item.requiredSkills?.map(s=><span className="inline-block rounded-full bg-blue-50 p-2 mr-2" key={s.id}>{s.name}</span>)}
-        {kind==='jobs' && <>
-          <p>{open(item)?item.lastDate?'Deadline: '+new Date(item.lastDate).toLocaleDateString():'Open':'Closed'}</p>
-          <Save key={item.id} id={item.id}/>
-          <p className="text-sm text-slate-600">Applications are handled by the employer. Check the listing for instructions.</p>
-        </>}
-      </article>
-      {!!item.subCategories?.length && <Cards kind="categories" items={item.subCategories}/>}
-      {kind!=='jobs' && <><h2 className="text-xl font-bold">Open jobs</h2><Cards kind="jobs" items={item.jobPosts?.filter(open)||[]}/></>}
-    </>}
-  </section>
+function savedIds(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem("savedJobs") || "[]");
+  } catch {
+    return [];
+  }
 }
-export function Home(){
-  return <>
-    <section className="shell rounded-3xl bg-gradient-to-br from-blue-50 to-indigo-100 px-6 py-14 md:p-16">
-      <h1 className="text-4xl md:text-6xl font-bold tracking-tight max-w-2xl">Find the career that <span className="text-blue-600">accelerates</span> your growth.</h1>
-      <form action="/jobs" className="flex gap-2 max-w-xl bg-white shadow-sm rounded-2xl p-2 items-center">
-        <Search className="ml-2 text-slate-500" size={20}/>
-        <input name="q" aria-label="Search jobs" placeholder="Job title, company or category" className="min-w-0 flex-1"/>
-        <button className="primary">Search</button>
-      </form>
+function Save({ id }: { id: string }) {
+  const [saved, setSaved] = useState(() => savedIds().includes(id));
+  return (
+    <button
+      aria-pressed={saved}
+      className="link flex items-center gap-2"
+      onClick={() => {
+        const ids = savedIds().filter((key) => key !== id);
+        if (!saved) ids.push(id);
+        localStorage.setItem("savedJobs", JSON.stringify(ids));
+        setSaved(!saved);
+      }}
+    >
+      <Bookmark size={18} fill={saved ? "currentColor" : "none"} />
+      {saved ? "Saved on this device" : "Save on this device"}
+    </button>
+  );
+}
+function Cards({ items, kind }: { items: Item[]; kind: Kind }) {
+  if (!items.length)
+    return <p className="panel text-slate-600">No {kind} found.</p>;
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((item) => (
+        <Link
+          className="panel hover:border-blue-500 hover:shadow-md transition group"
+          key={item.id}
+          to={"/" + kind + "/" + item.id}
+        >
+          <ArrowUpRight
+            className="float-right text-blue-600 group-hover:translate-x-1"
+            size={20}
+          />
+          {item.companyName && (
+            <p className="text-sm text-blue-700 mb-2">{item.companyName}</p>
+          )}
+          <h3 className="font-semibold text-lg">{item.title || item.name}</h3>
+          <p className="text-sm text-slate-500 mt-2">
+            {[
+              item.categoryName,
+              item.vacationTypeName,
+              item.subCategories?.length
+                ? item.subCategories.length + " subcategories"
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" / ")}
+          </p>
+        </Link>
+      ))}
+    </div>
+  );
+}
+export default function Directory({
+  kind,
+  preview = false,
+}: {
+  kind: Kind;
+  preview?: boolean;
+}) {
+  const { data, error, retry } = useResource<Item[]>(paths[kind]);
+  const [params, setParams] = useSearchParams();
+  const query = preview ? "" : params.get("q") || "";
+  const type = preview ? "" : params.get("type") || "";
+  const saved = !preview && kind === "jobs" && params.has("saved");
+  const ids = saved ? savedIds() : [];
+  const [limit, setLimit] = useState(24);
+  const rows = (data || []).filter(
+    (row) =>
+      (kind !== "jobs" || open(row)) &&
+      (!saved || ids.includes(row.id)) &&
+      (!type || row.vacationTypeName === type) &&
+      (!preview || !row.parentId) &&
+      [
+        row.name,
+        row.title,
+        row.companyName,
+        row.categoryName,
+        row.vacationTypeName,
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  function update(key: string, value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+    setLimit(24);
+  }
+  return (
+    <section className="shell">
+      <div className="flex justify-between items-center gap-3">
+        <h2 className="text-2xl font-bold capitalize">{kind}</h2>
+        {preview && (
+          <Link className="link" to={"/" + kind}>
+            All {kind} &rarr;
+          </Link>
+        )}
+      </div>
+      {!preview && (
+        <div className="flex flex-wrap gap-3">
+          <input
+            className="field flex-1"
+            type="search"
+            aria-label={"Search " + kind}
+            placeholder={"Search " + kind}
+            value={query}
+            onChange={(e) => update("q", e.target.value)}
+          />
+          {kind === "jobs" && (
+            <>
+              <select
+                className="field"
+                aria-label="Job type"
+                value={type}
+                onChange={(e) => update("type", e.target.value)}
+              >
+                <option value="">All job types</option>
+                {Array.from(
+                  new Set(data?.map((j) => j.vacationTypeName).filter(Boolean)),
+                ).map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+              <button
+                className="link"
+                aria-pressed={saved}
+                onClick={() => update("saved", saved ? "" : "1")}
+              >
+                {saved ? "Show all jobs" : "Saved jobs"}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {data ? (
+        <Cards items={rows.slice(0, preview ? 6 : limit)} kind={kind} />
+      ) : (
+        <Status error={error} retry={retry} />
+      )}
+      {!preview && rows.length > limit && (
+        <button className="link" onClick={() => setLimit(limit + 24)}>
+          Show more ({rows.length - limit})
+        </button>
+      )}
     </section>
-    <Directory kind="categories" preview/>
-    <Directory kind="jobs" preview/>
-  </>
+  );
+}
+export function Detail({ kind }: { kind: Kind }) {
+  const { id } = useParams();
+  const {
+    data: item,
+    error,
+    retry,
+  } = useResource<Item>(paths[kind] + "/" + encodeURIComponent(id || ""));
+  return (
+    <section className="shell">
+      <Link className="link" to={"/" + kind}>
+        &larr; All {kind}
+      </Link>
+      {!item ? (
+        <Status error={error} retry={retry} />
+      ) : (
+        <>
+          <article className="panel space-y-5">
+            <h1 className="font-bold text-3xl">{item.title || item.name}</h1>
+            {item.companyId && (
+              <Link className="link block" to={"/companies/" + item.companyId}>
+                {item.companyName}
+              </Link>
+            )}
+            {item.categoryId && (
+              <Link
+                className="link block"
+                to={"/categories/" + item.categoryId}
+              >
+                {item.categoryName}
+              </Link>
+            )}
+            <p>{item.vacationTypeName}</p>
+            <p className="whitespace-pre-line">{item.description}</p>
+            {item.requirements && (
+              <>
+                <h2 className="font-semibold">Requirements</h2>
+                <p className="whitespace-pre-line">{item.requirements}</p>
+              </>
+            )}
+            {item.requiredSkills?.map((s) => (
+              <span
+                className="inline-block rounded-full bg-blue-50 p-2 mr-2"
+                key={s.id}
+              >
+                {s.name}
+              </span>
+            ))}
+            {kind === "jobs" && (
+              <>
+                <p>
+                  {open(item)
+                    ? item.lastDate
+                      ? "Deadline: " +
+                        new Date(item.lastDate).toLocaleDateString()
+                      : "Open"
+                    : "Closed"}
+                </p>
+                <Save key={item.id} id={item.id} />
+                <p className="text-sm text-slate-600">
+                  Applications are handled by the employer. Check the listing
+                  for instructions.
+                </p>
+              </>
+            )}
+          </article>
+          {!!item.subCategories?.length && (
+            <Cards kind="categories" items={item.subCategories} />
+          )}
+          {kind !== "jobs" && (
+            <>
+              <h2 className="text-xl font-bold">Open jobs</h2>
+              <Cards kind="jobs" items={item.jobPosts?.filter(open) || []} />
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+export function Home() {
+  return (
+    <>
+      <section className="shell rounded-3xl bg-gradient-to-br from-blue-50 to-indigo-100 px-6 py-14 md:p-16">
+        <h1 className="text-4xl md:text-6xl font-bold tracking-tight max-w-2xl">
+          Find the career that{" "}
+          <span className="text-blue-600">accelerates</span> your growth.
+        </h1>
+        <Form
+          action="/jobs"
+          className="flex gap-2 max-w-xl bg-white shadow-sm rounded-2xl p-2 items-center"
+        >
+          <Search className="ml-2 text-slate-500" size={20} />
+          <input
+            name="q"
+            aria-label="Search jobs"
+            placeholder="Job title, company or category"
+            className="min-w-0 flex-1"
+          />
+          <button className="primary">Search</button>
+        </Form>
+      </section>
+      <Directory kind="categories" preview />
+      <Directory kind="jobs" preview />
+    </>
+  );
 }

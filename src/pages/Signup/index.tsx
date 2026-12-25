@@ -2,7 +2,10 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
 import { Helmet } from "react-helmet";
-import type { RegisterUserRequest, RegisterUserResponse } from "../../types/auth.types";
+import type {
+  RegisterUserRequest,
+  RegisterUserResponse,
+} from "../../types/auth.types";
 import { useRegisterUserMutation } from "../../rtk/sciles/AuthSlice";
 import { toast } from "react-toastify";
 
@@ -17,9 +20,7 @@ const validationSchema = Yup.object({
     .max(50, "Maximum 50 characters")
     .required("Last name is required"),
 
-  email: Yup.string()
-    .email("Invalid email")
-    .required("Email is required"),
+  email: Yup.string().email("Invalid email").required("Email is required"),
 
   password: Yup.string()
     .min(8, "Minimum 8 characters")
@@ -70,12 +71,16 @@ export default function SignupPage() {
               };
               try {
                 toast.info("Registering user...");
-                const response: RegisterUserResponse = await registerUser(data).unwrap();
+                const response: RegisterUserResponse =
+                  await registerUser(data).unwrap();
                 toast.success(response.message);
                 sessionStorage.setItem("email", values.email);
                 navigate("/verify-email");
               } catch (error) {
-                toast.error((error as {data?:{detail?:string}})?.data?.detail || "Registration failed");
+                toast.error(
+                  (error as { data?: { detail?: string } })?.data?.detail ||
+                    "Registration failed",
+                );
               }
             }}
           >
@@ -89,10 +94,11 @@ export default function SignupPage() {
                   <Field
                     name="firstName"
                     placeholder="John"
-                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${touched.firstName && errors.firstName
-                      ? "border-red-500"
-                      : "border-slate-200 focus:border-blue-500"
-                      }`}
+                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${
+                      touched.firstName && errors.firstName
+                        ? "border-red-500"
+                        : "border-slate-200 focus:border-blue-500"
+                    }`}
                   />
 
                   <ErrorMessage
@@ -110,10 +116,11 @@ export default function SignupPage() {
                   <Field
                     name="lastName"
                     placeholder="Doe"
-                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${touched.lastName && errors.lastName
-                      ? "border-red-500"
-                      : "border-slate-200 focus:border-blue-500"
-                      }`}
+                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${
+                      touched.lastName && errors.lastName
+                        ? "border-red-500"
+                        : "border-slate-200 focus:border-blue-500"
+                    }`}
                   />
 
                   <ErrorMessage
@@ -132,10 +139,11 @@ export default function SignupPage() {
                     name="email"
                     type="email"
                     placeholder="john.doe@domain.com"
-                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${touched.email && errors.email
-                      ? "border-red-500"
-                      : "border-slate-200 focus:border-blue-500"
-                      }`}
+                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${
+                      touched.email && errors.email
+                        ? "border-red-500"
+                        : "border-slate-200 focus:border-blue-500"
+                    }`}
                   />
 
                   <ErrorMessage
@@ -154,10 +162,11 @@ export default function SignupPage() {
                     name="password"
                     type="password"
                     placeholder="••••••••"
-                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${touched.password && errors.password
-                      ? "border-red-500"
-                      : "border-slate-200 focus:border-blue-500"
-                      }`}
+                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${
+                      touched.password && errors.password
+                        ? "border-red-500"
+                        : "border-slate-200 focus:border-blue-500"
+                    }`}
                   />
 
                   <ErrorMessage
@@ -176,10 +185,11 @@ export default function SignupPage() {
                     name="confirmPassword"
                     type="password"
                     placeholder="••••••••"
-                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${touched.confirmPassword && errors.confirmPassword
-                      ? "border-red-500"
-                      : "border-slate-200 focus:border-blue-500"
-                      }`}
+                    className={`w-full px-4 py-2.5 bg-slate-50 border rounded-xl text-sm focus:outline-none transition-all ${
+                      touched.confirmPassword && errors.confirmPassword
+                        ? "border-red-500"
+                        : "border-slate-200 focus:border-blue-500"
+                    }`}
                   />
 
                   <ErrorMessage
