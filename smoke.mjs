@@ -109,7 +109,14 @@ try {
       if (["POST", "PUT"].includes(req.method()))
         skills = [{ ...req.postDataJSON(), id: "1" }];
       if (req.method() === "DELETE") skills = [];
-      data = path === "skills" ? skills : skills[0];
+      data =
+        path === "skills"
+          ? skills
+          : {
+              ...skills[0],
+              users: [{ id: "u", userName: "Example member" }],
+              jobPosts: [{ id: "r", jobPostTitle: "Example role" }],
+            };
     }
     return route.fulfill({ json: { success: true, data } });
   });
@@ -241,6 +248,11 @@ try {
   await page.locator("[name=name]").fill("React");
   await click("Save");
   await see("React");
+  await click("Details");
+  await see("Example member");
+  await see("Example role");
+  await fits();
+  await click("Close");
   await page.setViewportSize({ width: 1280, height: 800 });
   await adminButton("Collapse sidebar").click();
   await adminButton("Expand sidebar").click();
@@ -259,6 +271,12 @@ try {
   await click("Confirm deletion");
   await see("No records found.");
   await page.locator('nav a[href="/admin/categories"]').click();
+  await see("Design / Web");
+  await page.getByLabel("Parent filter").selectOption("root");
+  await page.getByLabel("Sort records").selectOption("desc");
+  await page.getByLabel("Rows per page").selectOption("24");
+  await see("1 / 1 · 2 total");
+  await page.getByLabel("Sort records").selectOption("asc");
   await page.getByRole("button", { name: "Edit" }).first().click();
   await page
     .locator("[name=parentId] option[value=c3]")
@@ -269,6 +287,12 @@ try {
   );
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.locator('nav a[href="/admin/jobs"]').click();
+  await page.getByLabel("Job status").selectOption("Inactive");
+  await see("No records found.");
+  await page.getByLabel("Job status").selectOption("Open");
+  await adminButton("Details").first().click();
+  await see("Existing job");
+  await click("Close");
   await page.getByRole("button", { name: "Edit" }).first().click();
   await page
     .locator("[name=vacationTypeId] option[value=v]")
@@ -296,7 +320,17 @@ try {
   await page.locator('nav a[href="/admin/companies"]').click();
   await see("Retry");
   await click("+ Add record");
-  await page.locator("[type=file]").waitFor();
+  await page
+    .locator("[type=file]")
+    .setInputFiles({
+      name: "logo.svg",
+      mimeType: "image/svg+xml",
+      buffer: Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle cx="5" cy="5" r="5"/></svg>',
+      ),
+    });
+  await page.getByAltText("Logo preview").waitFor();
+  await page.getByAltText("Logo preview").evaluate((image) => image.decode());
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await fits();
   await page.goto(url);

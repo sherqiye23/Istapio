@@ -23,6 +23,9 @@ export interface Item {
   subCategories?: Item[];
   requiredSkills?: Item[];
   jobPosts?: Item[];
+  users?: Item[];
+  jobPostTitle?: string;
+  userName?: string;
 }
 export function useResource<T>(path: string) {
   const [version, reload] = useState(0);

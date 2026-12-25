@@ -1,3 +1,5 @@
+import RecordDetails, { LogoInput } from "./RecordDetails";
+import { jobStatus } from "./resources";
 import { useState, useRef } from "react";
 import { toast } from "react-toastify";
 import { useResource, type Item } from "../../catalog";
@@ -212,12 +214,7 @@ function Editor({
           />
         </label>
       )}
-      {company && (
-        <label>
-          Logo
-          <input className="field" name="Logo" type="file" accept="image/*" />
-        </label>
-      )}
+      {company && <LogoInput />}
       {jobs && (
         <>
           <label>
@@ -296,10 +293,51 @@ export default function Manager({ kind }: { kind: Resource }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
-  const rows = (data || []).filter((r) =>
-    label(r).toLowerCase().includes(search.trim().toLowerCase()),
+  const [detail, setDetail] = useState<Item | null>(null);
+  const [size, setSize] = useState(12);
+  const [sort, setSort] = useState("");
+  const [status, setStatus] = useState("");
+  const [parent, setParent] = useState("");
+  const categories = new Map(
+    (kind === "categories" ? data : [])?.map((r) => [r.id, r]),
   );
-  const index = Math.min(page, Math.max(0, Math.ceil(rows.length / 12) - 1));
+  function ancestry(row: Item) {
+    const names: string[] = [];
+    const seen = new Set([row.id]);
+    let id = row.parentId;
+    while (id && !seen.has(id)) {
+      seen.add(id);
+      const ancestor = categories.get(id);
+      if (!ancestor) break;
+      names.unshift(label(ancestor));
+      id = ancestor.parentId;
+    }
+    return names.join(" / ");
+  }
+  const rows = (data || []).filter(
+    (row) =>
+      (!status || jobStatus(row) === status) &&
+      (!parent ||
+        (parent === "root" ? !row.parentId : row.parentId === parent)) &&
+      [
+        label(row),
+        row.companyName,
+        row.categoryName,
+        row.vacationTypeName,
+        ancestry(row),
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
+  if (sort)
+    rows.sort(
+      (a, b) =>
+        label(a).localeCompare(label(b), undefined, { numeric: true }) *
+        (sort === "asc" ? 1 : -1),
+    );
+  const pages = Math.max(1, Math.ceil(rows.length / size));
+  const index = Math.min(page, pages - 1);
   async function remove(row: Item) {
     if (busy) return;
     setFailure("");
@@ -317,6 +355,9 @@ export default function Manager({ kind }: { kind: Resource }) {
   }
   return (
     <section className="space-y-5">
+      {detail && (
+        <RecordDetails row={detail} kind={kind} close={() => setDetail(null)} />
+      )}
       <dialog
         ref={dialog}
         aria-labelledby="delete-title"
@@ -373,17 +414,82 @@ export default function Manager({ kind }: { kind: Resource }) {
         />
       ) : (
         <>
-          <input
-            className="field w-full"
-            type="search"
-            aria-label="Search records"
-            placeholder="Search records"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(0);
-            }}
-          />
+          <div className="flex flex-wrap gap-2">
+            <input
+              className="field w-full sm:flex-1 sm:min-w-44"
+              type="search"
+              aria-label="Search records"
+              placeholder="Search records"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(0);
+              }}
+            />
+            {kind === "jobposts" && (
+              <select
+                aria-label="Job status"
+                className="field"
+                value={status}
+                onChange={(e) => {
+                  setStatus(e.target.value);
+                  setPage(0);
+                }}
+              >
+                <option value="">All statuses</option>
+                <option>Open</option>
+                <option>Inactive</option>
+                <option>Expired</option>
+              </select>
+            )}
+            {kind === "categories" && (
+              <select
+                aria-label="Parent filter"
+                className="field"
+                value={parent}
+                onChange={(e) => {
+                  setParent(e.target.value);
+                  setPage(0);
+                }}
+              >
+                <option value="">All categories</option>
+                <option value="root">Top level only</option>
+                {data?.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    Under {label(row)}
+                  </option>
+                ))}
+              </select>
+            )}
+            <select
+              className="field"
+              aria-label="Sort records"
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value);
+                setPage(0);
+              }}
+            >
+              <option value="">Default order</option>
+              <option value="asc">A to Z</option>
+              <option value="desc">Z to A</option>
+            </select>
+            <select
+              className="field"
+              aria-label="Rows per page"
+              value={size}
+              onChange={(e) => {
+                setSize(Number(e.target.value));
+                setPage(0);
+              }}
+            >
+              {[12, 24, 48].map((n) => (
+                <option key={n} value={n}>
+                  {n} per page
+                </option>
+              ))}
+            </select>
+          </div>
           {error ? (
             <div role="alert">
               {error}{" "}
@@ -397,20 +503,31 @@ export default function Manager({ kind }: { kind: Resource }) {
             <>
               <div className="panel divide-y">
                 {!rows.length && "No records found."}
-                {rows.slice(index * 12, index * 12 + 12).map((row) => (
+                {rows.slice(index * size, (index + 1) * size).map((row) => (
                   <div
                     className="flex flex-wrap gap-4 items-center py-3"
                     key={row.id}
                   >
-                    <div className="flex-1 min-w-0">
+                    <div className="w-full sm:w-auto sm:flex-1 min-w-0">
+                      {kind === "categories" && row.parentId && (
+                        <p className="text-slate-500 text-sm">
+                          {ancestry(row)}
+                        </p>
+                      )}
                       {label(row)}
                       {kind === "jobposts" && (
                         <p className="text-sm text-slate-500">
-                          {row.companyName} /{" "}
-                          {row.isActive ? "Active" : "Inactive"}
+                          {row.companyName} / {jobStatus(row)}
                         </p>
                       )}
                     </div>
+                    <button
+                      className="link"
+                      disabled={busy}
+                      onClick={() => setDetail(row)}
+                    >
+                      Details
+                    </button>
                     <button
                       className="link"
                       disabled={busy}
@@ -437,10 +554,10 @@ export default function Manager({ kind }: { kind: Resource }) {
                   Previous
                 </button>
                 <span>
-                  {index + 1} / {Math.max(1, Math.ceil(rows.length / 12))}
+                  {index + 1} / {pages} · {rows.length} total
                 </span>
                 <button
-                  disabled={(index + 1) * 12 >= rows.length}
+                  disabled={index + 1 >= pages}
                   onClick={() => setPage(index + 1)}
                 >
                   Next
