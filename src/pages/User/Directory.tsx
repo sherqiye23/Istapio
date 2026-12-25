@@ -1,3 +1,4 @@
+import { useBookmarks, toggleBookmark } from "../../bookmarks";
 import TopicIcon from "../../components/TopicIcon";
 import Flight from "../../components/User/Flight";
 import { request } from "../../session";
@@ -54,13 +55,6 @@ function Status({ error, retry }: { error?: string; retry: () => void }) {
     </div>
   );
 }
-function savedIds(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem("savedJobs") || "[]");
-  } catch {
-    return [];
-  }
-}
 function JobViews({ job }: { job: Item }) {
   const [recorded, setRecorded] = useState(false);
   useEffect(() => {
@@ -88,21 +82,27 @@ function JobViews({ job }: { job: Item }) {
   );
 }
 
-function Save({ id }: { id: string }) {
-  const [saved, setSaved] = useState(() => savedIds().includes(id));
+function Save({ id, title }: { id: string; title?: string }) {
+  const saved = useBookmarks().has(id);
+  const label = saved ? "Remove from saved jobs" : "Save on this device";
   return (
     <button
+      className={
+        title
+          ? "rounded-xl text-blue-700 p-2 hover:bg-blue-50"
+          : "link flex items-center gap-2"
+      }
       aria-pressed={saved}
-      className="link flex items-center gap-2"
-      onClick={() => {
-        const ids = savedIds().filter((key) => key !== id);
-        if (!saved) ids.push(id);
-        localStorage.setItem("savedJobs", JSON.stringify(ids));
-        setSaved(!saved);
-      }}
+      aria-label={title ? label + ": " + title : label}
+      title={label}
+      onClick={() => toggleBookmark(id)}
     >
-      <Bookmark size={18} fill={saved ? "currentColor" : "none"} />
-      {saved ? "Saved on this device" : "Save on this device"}
+      <Bookmark
+        aria-hidden="true"
+        size={20}
+        fill={saved ? "currentColor" : "none"}
+      />
+      {!title && (saved ? "Saved on this device" : label)}
     </button>
   );
 }
@@ -117,41 +117,50 @@ function Cards({ items, kind }: { items: Item[]; kind: Kind }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item, index) => (
-        <Link
-          className="panel flex items-center gap-4 hover:border-blue-400 hover:shadow-md motion-safe:hover:-translate-y-1 transition group"
+        <article
+          className="panel flex gap-2 items-center hover:border-blue-400 hover:shadow-md motion-safe:hover:-translate-y-1 transition group"
           key={item.id}
-          state={
-            location.pathname === "/" + kind ? { fromList: kind } : undefined
-          }
-          to={"/" + kind + "/" + encodeURIComponent(item.id)}
         >
-          <TopicIcon
-            name={kind === "categories" ? item.name || "" : kind}
-            index={index}
-          />
-          <div className="flex-1 min-w-0">
-            {item.companyName && (
-              <p className="text-sm text-blue-700 mb-2">{item.companyName}</p>
+          <Link
+            className="flex items-center flex-1 min-w-0 gap-3"
+            state={
+              location.pathname === "/" + kind ? { fromList: kind } : undefined
+            }
+            to={"/" + kind + "/" + encodeURIComponent(item.id)}
+          >
+            <TopicIcon
+              name={kind === "categories" ? item.name || "" : kind}
+              index={index}
+            />
+            <div className="flex-1 min-w-0">
+              {item.companyName && (
+                <p className="text-sm text-blue-700 mb-2">{item.companyName}</p>
+              )}
+              <h3 className="font-semibold text-lg">
+                {item.title || item.name}
+              </h3>
+              <p className="text-sm text-slate-500 mt-1 empty:hidden">
+                {[
+                  item.categoryName,
+                  item.vacationTypeName,
+                  item.subCategories?.length
+                    ? item.subCategories.length + " subcategories"
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" / ")}
+              </p>
+            </div>
+            {kind !== "jobs" && (
+              <ArrowUpRight
+                aria-hidden="true"
+                className="shrink-0 text-slate-400 group-hover:text-blue-600"
+                size={19}
+              />
             )}
-            <h3 className="font-semibold text-lg">{item.title || item.name}</h3>
-            <p className="text-sm text-slate-500 mt-1 empty:hidden">
-              {[
-                item.categoryName,
-                item.vacationTypeName,
-                item.subCategories?.length
-                  ? item.subCategories.length + " subcategories"
-                  : "",
-              ]
-                .filter(Boolean)
-                .join(" / ")}
-            </p>
-          </div>
-          <ArrowUpRight
-            aria-hidden="true"
-            className="shrink-0 text-slate-400 group-hover:text-blue-600"
-            size={19}
-          />
-        </Link>
+          </Link>
+          {kind === "jobs" && <Save id={item.id} title={item.title || "Job"} />}
+        </article>
       ))}
     </div>
   );
@@ -178,14 +187,14 @@ export default function Directory({
     ["type", "Job type", "vacationTypeName", "All job types"],
   ] as const;
   const saved = !preview && kind === "jobs" && params.has("saved");
-  const ids = saved ? savedIds() : [];
+  const ids = useBookmarks();
   const limit = preview
     ? 6
     : Math.max(24, Math.floor(Number(params.get("limit"))) || 24);
   const rows = (data || []).filter(
     (row) =>
       (kind !== "jobs" || open(row)) &&
-      (!saved || ids.includes(row.id)) &&
+      (!saved || ids.has(row.id)) &&
       (!category || row.categoryName === category) &&
       (!company || row.companyName === company) &&
       (!type || row.vacationTypeName === type) &&
@@ -302,7 +311,11 @@ export default function Directory({
           {rows.length} {rows.length === 1 ? "result" : "results"}
         </p>
       )}
-      {data ? (
+      {saved && data && !ids.size ? (
+        <p className="panel">
+          No saved jobs yet. Use the bookmark on a job to save it here.
+        </p>
+      ) : data ? (
         <Cards items={rows.slice(0, preview ? 6 : limit)} kind={kind} />
       ) : (
         <Status error={error} retry={retry} />
