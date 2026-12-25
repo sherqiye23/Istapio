@@ -226,6 +226,11 @@ try {
   await fits();
   assert.equal(renewals, 1);
   await click("Admin dashboard");
+  const adminButton = (name) => page.getByRole("button", { name, exact: true });
+  await adminButton("Dark mode").click();
+  await page.reload();
+  await adminButton("Light mode").click();
+  await fits();
   await page.locator('nav a[href="/admin/skills"]').click();
   await fits();
   await click("+ Add record");
@@ -233,6 +238,8 @@ try {
   await click("Save");
   await see("React");
   await page.setViewportSize({ width: 1280, height: 800 });
+  await adminButton("Collapse sidebar").click();
+  await adminButton("Expand sidebar").click();
   await click("Edit");
   await page.locator("[name=name]").fill("TypeScript");
   await click("Save");
@@ -294,6 +301,7 @@ try {
   await page.goto(url + "profile");
   await see("No companies linked yet.");
   await see("No skills listed yet.");
+  await click("Admin dashboard");
   await click("Log out");
   await page.waitForURL("**/login");
   assert.equal(views, 1);

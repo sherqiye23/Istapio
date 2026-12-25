@@ -1,46 +1,145 @@
+import { useState } from "react";
 import { Link, NavLink, Navigate, Outlet } from "react-router";
-import { isAdmin, useSession } from "../session";
+import {
+  BriefcaseBusiness,
+  Building2,
+  Clock,
+  FolderTree,
+  LayoutDashboard,
+  LogOut,
+  Moon,
+  PanelLeft,
+  Send,
+  Settings,
+  Sun,
+  Tags,
+  UserRound,
+} from "lucide-react";
+import { toast } from "react-toastify";
+import { isAdmin, logout, useSession } from "../session";
 import { keys, resources, route } from "../pages/Admin/resources";
+import "./admin.css";
 
+const icons = {
+  categories: FolderTree,
+  companies: Building2,
+  jobposts: BriefcaseBusiness,
+  vacationtypes: Clock,
+  skills: Tags,
+  settings: Settings,
+};
+const links = [
+  { to: "/admin", label: "Dashboard", Icon: LayoutDashboard },
+  ...keys.map((key) => ({
+    to: "/admin/" + route(key),
+    label: resources[key],
+    Icon: icons[key],
+  })),
+];
+function preferredDark() {
+  try {
+    return localStorage.getItem("admin-theme") === "dark";
+  } catch {
+    return false;
+  }
+}
 export default function AdminLayout() {
   const user = useSession();
+  const [compact, setCompact] = useState(false);
+  const [dark, setDark] = useState(preferredDark);
   if (!isAdmin(user))
     return <Navigate replace to={user ? "/profile" : "/login"} />;
   return (
-    <div className="min-h-screen bg-slate-50 md:flex">
-      <aside className="md:w-60 bg-white border-r p-4">
-        <Link to="/" className="font-bold text-2xl text-blue-600">
-          Istapio
-        </Link>
-        <nav className="flex md:flex-col gap-1 overflow-x-auto mt-5">
-          {["", ...keys].map((key) => (
+    <div
+      className={"admin-shell min-h-screen md:flex " + (dark ? "night" : "")}
+    >
+      <title>Admin | Istapio</title>
+      <aside
+        className={
+          "bg-[#12214a] text-white p-3 shrink-0 md:sticky md:top-0 md:h-screen overflow-auto " +
+          (compact ? "md:w-20" : "md:w-60")
+        }
+      >
+        <div className="flex items-center justify-between md:justify-center py-2 md:py-5">
+          <Link
+            to="/"
+            aria-label="Istapio home"
+            className="flex items-center gap-2 text-xl font-bold"
+          >
+            <Send size={24} className="text-teal-300" />
+            <span className={compact ? "md:hidden" : ""}>Istapio</span>
+          </Link>
+          <span className="md:hidden text-blue-200 text-sm">Admin panel</span>
+        </div>
+        <nav
+          aria-label="Admin sections"
+          className="flex gap-1 overflow-x-auto md:flex-col py-2"
+        >
+          {links.map(({ to, label, Icon }) => (
             <NavLink
-              key={key}
+              key={to}
               end
-              to={
-                key
-                  ? "/admin/" + route(key as keyof typeof resources)
-                  : "/admin"
-              }
+              to={to}
+              aria-label={label}
+              title={label}
               className={({ isActive }) =>
-                "rounded-xl whitespace-nowrap px-4 py-3 " +
-                (isActive ? "bg-blue-600 text-white" : "hover:bg-slate-100")
+                "flex items-center gap-3 rounded-xl whitespace-nowrap px-4 py-3 text-sm font-medium " +
+                (isActive
+                  ? "bg-blue-600 text-white"
+                  : "text-blue-100 hover:bg-white/10")
               }
             >
-              {key ? resources[key as keyof typeof resources] : "Dashboard"}
+              <Icon size={20} aria-hidden="true" />
+              <span className={compact ? "md:hidden" : ""}>{label}</span>
             </NavLink>
           ))}
         </nav>
       </aside>
-      <main className="flex-1 min-w-0 p-4 md:p-8">
-        <header className="flex justify-between gap-4 mb-8">
-          <strong>Admin panel</strong>
-          <Link className="link" to="/profile">
-            {user?.firstName} / Profile
+      <div className="flex-1 min-w-0">
+        <header className="admin-header flex items-center gap-3 px-4 py-3 md:px-8 border-b">
+          <button
+            className="hidden md:block p-2"
+            aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!compact}
+            onClick={() => setCompact(!compact)}
+          >
+            <PanelLeft size={21} />
+          </button>
+          <strong className="hidden md:block">Admin panel</strong>
+          <button
+            className="ml-auto p-2"
+            aria-label={dark ? "Light mode" : "Dark mode"}
+            onClick={() => {
+              setDark(!dark);
+              try {
+                localStorage.setItem("admin-theme", dark ? "light" : "dark");
+              } catch {
+                /* Keep the theme for this visit. */
+              }
+            }}
+          >
+            {dark ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
+          <Link className="flex gap-2 items-center min-w-0 link" to="/profile">
+            <UserRound className="shrink-0" size={19} />
+            <span className="truncate">{user?.firstName || "Profile"}</span>
           </Link>
+          <button
+            className="field flex gap-2 items-center shrink-0"
+            onClick={() =>
+              logout().catch(() =>
+                toast.warning("Signed out locally. Server logout failed."),
+              )
+            }
+          >
+            <LogOut size={18} />
+            Log out
+          </button>
         </header>
-        <Outlet />
-      </main>
+        <main className="p-4 md:p-8 max-w-7xl mx-auto">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }
