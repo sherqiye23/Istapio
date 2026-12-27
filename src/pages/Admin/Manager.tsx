@@ -1,3 +1,4 @@
+import { Eye, Pencil, Trash2, RotateCcw } from "lucide-react";
 import RecordDetails, { LogoInput } from "./RecordDetails";
 import { jobStatus } from "./resources";
 import { useState, useRef } from "react";
@@ -489,6 +490,21 @@ export default function Manager({ kind }: { kind: Resource }) {
                 </option>
               ))}
             </select>
+            {(search || sort || status || parent) && (
+              <button
+                className="link flex items-center gap-2 px-2 py-2"
+                onClick={() => {
+                  setPage(0);
+                  setSearch("");
+                  setSort("");
+                  setParent("");
+                  setStatus("");
+                }}
+              >
+                <RotateCcw size={16} aria-hidden="true" />
+                Reset filters
+              </button>
+            )}
           </div>
           {error ? (
             <div role="alert">
@@ -505,7 +521,7 @@ export default function Manager({ kind }: { kind: Resource }) {
                 {!rows.length && "No records found."}
                 {rows.slice(index * size, (index + 1) * size).map((row) => (
                   <div
-                    className="flex flex-wrap gap-4 items-center py-3"
+                    className="flex flex-wrap gap-2 items-center py-3"
                     key={row.id}
                   >
                     <div className="w-full sm:w-auto sm:flex-1 min-w-0">
@@ -522,21 +538,23 @@ export default function Manager({ kind }: { kind: Resource }) {
                       )}
                     </div>
                     <button
-                      className="link"
+                      className="link inline-flex items-center gap-1.5 min-h-10 px-1 sm:px-2 rounded-lg hover:bg-blue-400/10 text-sm"
                       disabled={busy}
                       onClick={() => setDetail(row)}
                     >
+                      <Eye size={16} aria-hidden="true" />
                       Details
                     </button>
                     <button
-                      className="link"
+                      className="link inline-flex items-center gap-1.5 min-h-10 px-1 sm:px-2 rounded-lg hover:bg-blue-400/10 text-sm"
                       disabled={busy}
                       onClick={() => setEdit(row.id)}
                     >
+                      <Pencil size={16} aria-hidden="true" />
                       Edit
                     </button>
                     <button
-                      className="text-red-700"
+                      className="text-red-700 inline-flex items-center gap-1.5 min-h-10 px-1 sm:px-2 rounded-lg hover:bg-red-400/10 text-sm sm:ml-2"
                       disabled={busy}
                       onClick={() => {
                         setPending(row);
@@ -544,6 +562,7 @@ export default function Manager({ kind }: { kind: Resource }) {
                         dialog.current?.showModal();
                       }}
                     >
+                      <Trash2 size={16} aria-hidden="true" />
                       Delete
                     </button>
                   </div>

@@ -309,6 +309,9 @@ try {
   await page.getByLabel("Sort records").selectOption("desc");
   await page.getByLabel("Rows per page").selectOption("24");
   await see("1 / 1 · 2 total");
+  await click("Reset filters");
+  await see("1 / 1 · 4 total");
+  assert.equal(await page.getByLabel("Rows per page").inputValue(), "24");
   await page.getByLabel("Sort records").selectOption("asc");
   await page.getByRole("button", { name: "Edit" }).first().click();
   await page
