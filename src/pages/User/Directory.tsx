@@ -1,3 +1,4 @@
+import { Copy, CalendarDays, BriefcaseBusiness, Check } from "lucide-react";
 import { useBookmarks, toggleBookmark } from "../../bookmarks";
 import TopicIcon from "../../components/TopicIcon";
 import Flight from "../../components/User/Flight";
@@ -336,6 +337,38 @@ export default function Directory({
     </section>
   );
 }
+function CopyLink() {
+  const [result, setResult] = useState<"idle" | "copied" | "manual">("idle");
+  return (
+    <div className="space-y-2">
+      <button
+        className="link flex items-center gap-2"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            setResult("copied");
+          } catch {
+            setResult("manual");
+          }
+        }}
+      >
+        {result === "copied" ? <Check size={18} /> : <Copy size={18} />}
+        <span aria-live="polite">
+          {result === "copied" ? "Link copied" : "Copy link"}
+        </span>
+      </button>
+      {result === "manual" && (
+        <input
+          aria-label="Listing link"
+          className="field w-full text-sm"
+          readOnly
+          value={window.location.href}
+          onFocus={(event) => event.currentTarget.select()}
+        />
+      )}
+    </div>
+  );
+}
 export function Detail({ kind }: { kind: Kind }) {
   const { id } = useParams();
   const location = useLocation();
@@ -361,56 +394,101 @@ export function Detail({ kind }: { kind: Kind }) {
       ) : (
         <>
           <title>{(item.title || item.name || kind) + " | Istapio"}</title>
-          <article className="panel space-y-5">
-            <h1 className="font-bold text-3xl">{item.title || item.name}</h1>
-            {item.companyId && (
-              <Link className="link block" to={"/companies/" + item.companyId}>
-                {item.companyName}
-              </Link>
-            )}
-            {item.categoryId && (
-              <Link
-                className="link block"
-                to={"/categories/" + item.categoryId}
-              >
-                {item.categoryName}
-              </Link>
-            )}
-            <p>{item.vacationTypeName}</p>
-            <p className="whitespace-pre-line">{item.description}</p>
-            {item.requirements && (
-              <>
-                <h2 className="font-semibold">Requirements</h2>
-                <p className="whitespace-pre-line">{item.requirements}</p>
-              </>
-            )}
-            {item.requiredSkills?.map((s) => (
-              <span
-                className="inline-block rounded-full bg-blue-50 p-2 mr-2"
-                key={s.id}
-              >
-                {s.name}
-              </span>
-            ))}
+          <div
+            className={
+              kind === "jobs"
+                ? "grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-5 items-start"
+                : ""
+            }
+          >
+            <article className="panel space-y-5">
+              <TopicIcon name={kind} index={0} />
+              <h1 className="font-bold text-3xl">{item.title || item.name}</h1>
+              {item.companyId && (
+                <Link
+                  className="link block"
+                  to={"/companies/" + item.companyId}
+                >
+                  {item.companyName}
+                </Link>
+              )}
+              {item.categoryId && (
+                <Link
+                  className="link block"
+                  to={"/categories/" + item.categoryId}
+                >
+                  {item.categoryName}
+                </Link>
+              )}
+              {item.companyName && !item.companyId && (
+                <p className="text-blue-700">{item.companyName}</p>
+              )}
+              {item.description && (
+                <h2 className="font-semibold border-t pt-5">Description</h2>
+              )}
+              <p className="whitespace-pre-line">{item.description}</p>
+              {item.requirements && (
+                <>
+                  <h2 className="font-semibold">Requirements</h2>
+                  <p className="whitespace-pre-line">{item.requirements}</p>
+                </>
+              )}
+              {!!item.requiredSkills?.length && (
+                <h2 className="font-semibold">Required skills</h2>
+              )}
+              {item.requiredSkills?.map((s) => (
+                <span
+                  className="inline-block rounded-full bg-blue-50 p-2 mr-2"
+                  key={s.id}
+                >
+                  {s.name}
+                </span>
+              ))}
+            </article>
             {kind === "jobs" && (
-              <>
-                <p>
-                  {open(item)
-                    ? item.lastDate
-                      ? "Deadline: " +
-                        new Date(item.lastDate).toLocaleDateString()
-                      : "Open"
-                    : "Closed"}
-                </p>
+              <aside className="panel space-y-4 border-blue-100">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-bold text-lg">Job overview</h2>
+                  <span
+                    className={
+                      "text-sm rounded-full px-3 py-1 " +
+                      (open(item)
+                        ? "bg-teal-100 text-teal-800"
+                        : "bg-slate-100 text-slate-600")
+                    }
+                  >
+                    {open(item) ? "Open" : "Closed"}
+                  </span>
+                </div>
+                {item.vacationTypeName && (
+                  <p className="flex items-center gap-2">
+                    <BriefcaseBusiness size={18} />
+                    {item.vacationTypeName}
+                  </p>
+                )}
+                {item.lastDate && (
+                  <p className="flex items-center gap-2">
+                    <CalendarDays size={18} />
+                    Deadline:{" "}
+                    <time dateTime={item.lastDate}>
+                      {new Date(item.lastDate).toLocaleDateString("en-GB", {
+                        dateStyle: "medium",
+                        timeZone: "UTC",
+                      })}
+                    </time>
+                  </p>
+                )}
                 <JobViews key={"views-" + item.id} job={item} />
-                <Save key={item.id} id={item.id} />
+                <div className="border-t pt-4 space-y-4">
+                  <Save key={item.id} id={item.id} />
+                  <CopyLink key={"copy-" + item.id} />
+                </div>
                 <p className="text-sm text-slate-600">
-                  Applications are handled by the employer. Check the listing
-                  for instructions.
+                  Check the listing for the employer's application instructions.
                 </p>
-              </>
+              </aside>
             )}
-          </article>
+          </div>
           {!!item.subCategories?.length && (
             <Cards kind="categories" items={item.subCategories} />
           )}

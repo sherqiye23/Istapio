@@ -172,6 +172,30 @@ try {
   await fits();
   await click("Designer");
   await audit("detail");
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async () => {
+          throw Error("denied");
+        },
+      },
+      configurable: true,
+    }),
+  );
+  await click("Copy link");
+  assert.equal(await page.getByLabel("Listing link").inputValue(), page.url());
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (link) => {
+          if (link !== location.href) throw Error("incorrect link");
+        },
+      },
+      configurable: true,
+    }),
+  );
+  await click("Copy link");
+  await see("Link copied");
   await click("Save on this device");
   await see("Saved on this device");
   await see("8 views");
