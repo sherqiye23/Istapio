@@ -268,7 +268,13 @@ try {
   await page.reload();
   await adminButton("Light mode").click();
   await fits();
+  await adminButton("Admin menu").click();
+  await page.getByRole("link", { name: "Settings", exact: true }).waitFor();
+  await fits();
   await page.locator('nav a[href="/admin/skills"]').click();
+  await adminButton("Admin menu")
+    .and(page.locator("[aria-expanded=false]"))
+    .waitFor();
   await fits();
   await click("+ Add record");
   await page.locator("[name=name]").fill("React");
