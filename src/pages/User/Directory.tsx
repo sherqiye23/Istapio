@@ -237,9 +237,9 @@ export default function Directory({
         )}
       </div>
       {!preview && (
-        <div className="flex flex-wrap gap-3">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 bg-white border border-blue-100 rounded-2xl p-3">
           <input
-            className="field w-full md:flex-1 md:min-w-52"
+            className="field col-span-2 w-full md:flex-1 md:min-w-52"
             type="search"
             aria-label={"Search " + kind}
             placeholder={"Search " + kind}
@@ -259,7 +259,7 @@ export default function Directory({
                 return (
                   <select
                     key={key}
-                    className="field w-full sm:w-auto"
+                    className="field w-full sm:w-auto sm:max-w-52 text-sm"
                     aria-label={label}
                     value={filter(key)}
                     onChange={(e) => update(key, e.target.value)}
@@ -274,7 +274,7 @@ export default function Directory({
                 );
               })}
               <select
-                className="field"
+                className="field w-full sm:w-auto text-sm"
                 aria-label="Sort jobs"
                 value={byDeadline ? "deadline" : ""}
                 onChange={(e) => update("sort", e.target.value)}
@@ -284,7 +284,7 @@ export default function Directory({
               </select>
               {(category || company || type || query || byDeadline) && (
                 <button
-                  className="link"
+                  className="link text-sm min-h-10 px-2"
                   onClick={() => {
                     setParams(saved ? { saved: "1" } : {}, {
                       replace: true,
@@ -296,10 +296,15 @@ export default function Directory({
                 </button>
               )}
               <button
-                className="link"
+                className="link inline-flex justify-center gap-1 items-center min-h-10 text-sm px-2 rounded-xl aria-pressed:bg-blue-100"
                 aria-pressed={saved}
                 onClick={() => update("saved", saved ? "" : "1")}
               >
+                <Bookmark
+                  size={16}
+                  aria-hidden="true"
+                  fill={saved ? "currentColor" : "none"}
+                />
                 {saved ? "Show all jobs" : "Saved jobs"}
               </button>
             </>
@@ -436,8 +441,8 @@ export function Home() {
           <input
             name="q"
             aria-label="Search jobs"
-            placeholder="Job title, company or category"
-            className="min-w-0 flex-1"
+            placeholder="Job or company"
+            className="min-w-0 flex-1 placeholder:text-slate-500"
           />
           <button className="primary">Search</button>
         </Form>

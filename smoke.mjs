@@ -155,6 +155,7 @@ try {
   await page.goto(url);
   await see("Designer");
   await audit("home");
+  await page.getByPlaceholder("Job or company").waitFor();
   await page.getByLabel("Search jobs").fill("Design");
   await click("Search");
   await see("1 result");
