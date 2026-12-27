@@ -1,3 +1,4 @@
+import { mutationError } from "../../apiTimeout";
 import PasswordInput from "../../components/PasswordInput";
 import { NavLink, useNavigate } from "react-router-dom";
 import { Formik, Form, Field, ErrorMessage } from "formik";
@@ -80,10 +81,7 @@ export default function SignupPage() {
                 sessionStorage.setItem("email", values.email);
                 navigate("/verify-email");
               } catch (error) {
-                toast.error(
-                  (error as { data?: { detail?: string } })?.data?.detail ||
-                    "Registration failed",
-                );
+                toast.error(mutationError(error, "Registration failed"));
               }
             }}
           >

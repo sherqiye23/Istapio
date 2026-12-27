@@ -44,7 +44,11 @@ export function useResource<T>(path: string) {
           if (active) setResult({ key, data });
         })
         .catch((error) => {
-          if (active) setResult({ key, error: String(error) });
+          if (active)
+            setResult({
+              key,
+              error: error instanceof Error ? error.message : String(error),
+            });
         });
     return () => {
       active = false;

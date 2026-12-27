@@ -1,3 +1,4 @@
+import { timeoutMessage } from "../../apiTimeout";
 import { Copy, CalendarDays, BriefcaseBusiness, Check } from "lucide-react";
 import { useBookmarks, toggleBookmark } from "../../bookmarks";
 import TopicIcon from "../../components/TopicIcon";
@@ -29,7 +30,9 @@ function open(job: Item) {
 function Status({ error, retry }: { error?: string; retry: () => void }) {
   return error ? (
     <div role="alert" className="panel">
-      Could not load this information.{" "}
+      {error === timeoutMessage
+        ? timeoutMessage
+        : "Could not load this information."}{" "}
       <button className="link" onClick={retry}>
         Try again
       </button>

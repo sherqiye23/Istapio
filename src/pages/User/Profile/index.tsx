@@ -1,3 +1,4 @@
+import { timeoutMessage } from "../../../apiTimeout";
 import { UserRound, Sparkles, Building2 } from "lucide-react";
 import { Link, Navigate } from "react-router";
 import { isAdmin, useSession } from "../../../session";
@@ -15,7 +16,9 @@ function Account() {
   if (error)
     return (
       <div role="alert" className="panel">
-        Could not load your profile.{" "}
+        {error === timeoutMessage
+          ? timeoutMessage
+          : "Could not load your profile."}{" "}
         <button className="link" onClick={retry}>
           Try again
         </button>

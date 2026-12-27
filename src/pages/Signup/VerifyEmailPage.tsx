@@ -1,3 +1,4 @@
+import { mutationError } from "../../apiTimeout";
 import { Helmet } from "react-helmet";
 import { useNavigate } from "react-router-dom";
 import { Formik, Form, Field, ErrorMessage } from "formik";
@@ -104,8 +105,7 @@ export default function VerifyEmailPage() {
                 navigate("/login");
               } catch (error) {
                 toast.error(
-                  (error as { data?: { detail?: string } })?.data?.detail ||
-                    "Invalid or expired verification code.",
+                  mutationError(error, "Invalid or expired verification code."),
                 );
               } finally {
                 setSubmitting(false);

@@ -1,3 +1,4 @@
+import { API_TIMEOUT_MS, timeoutMessage } from "./apiTimeout";
 import { useSyncExternalStore } from "react";
 import urls from "./assets/ts/apiLinks";
 import type { LoginUserResponse } from "./types/auth.types";
@@ -42,7 +43,11 @@ async function refresh(user: LoginUserResponse) {
     );
     if (current === user) signIn({ ...user, ...result });
   } catch (error) {
-    if (current === user) signIn(null);
+    if (
+      current === user &&
+      !(error instanceof Error && error.message === timeoutMessage)
+    )
+      signIn(null);
     throw error;
   }
 }
@@ -58,32 +63,40 @@ export async function request<T>(
   if (user) headers.set("Authorization", "Bearer " + user.accessToken);
   const multipart = data instanceof FormData;
   if (data && !multipart) headers.set("Content-Type", "application/json");
-  const res = await fetch(urls.auth.replace(/auth\/$/, "") + path, {
-    method,
-    headers,
-    body: multipart ? data : JSON.stringify(data),
-  });
-  if (res.status === 401 && user && retry) {
-    if (current === user) {
-      renewal ??= refresh(user).finally(() => {
-        renewal = undefined;
-      });
-      await renewal;
+  const signal = AbortSignal.timeout(API_TIMEOUT_MS);
+  try {
+    const res = await fetch(urls.auth.replace(/auth\/$/, "") + path, {
+      method,
+      signal,
+      headers,
+      body: multipart ? data : JSON.stringify(data),
+    });
+    if (res.status === 401 && user && retry) {
+      if (current === user) {
+        renewal ??= refresh(user).finally(() => {
+          renewal = undefined;
+        });
+        await renewal;
+      }
+      if (current?.userId === user.userId && current)
+        return request(path, method, data, true, false);
     }
-    if (current?.userId === user.userId && current)
-      return request(path, method, data, true, false);
+    const payload = await res.json().catch(() => null);
+    signal.throwIfAborted();
+    if (!res.ok || payload?.success === false)
+      throw Error(
+        payload?.detail ||
+          payload?.message ||
+          payload?.title ||
+          "Request failed (" + res.status + ")",
+      );
+    return payload && "object" === typeof payload && "data" in payload
+      ? payload.data
+      : payload;
+  } catch (error) {
+    if (signal.aborted) throw new Error(timeoutMessage, { cause: error });
+    throw error;
   }
-  const payload = await res.json().catch(() => null);
-  if (!res.ok || payload?.success === false)
-    throw Error(
-      payload?.detail ||
-        payload?.message ||
-        payload?.title ||
-        "Request failed (" + res.status + ")",
-    );
-  return payload && "object" === typeof payload && "data" in payload
-    ? payload.data
-    : payload;
 }
 export async function logout() {
   const user = current;

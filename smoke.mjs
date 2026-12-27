@@ -402,6 +402,23 @@ try {
   await click("Admin dashboard");
   await click("Log out");
   await page.waitForURL("**/login");
+  // Leave the initial catalog requests unanswered. Retries use the normal fixtures.
+  const stalled = new Set(["categories", "jobposts"]);
+  await page.route(/\/api\/(categories|jobposts)$/, async (route) => {
+    const key = route.request().url().split("/").pop();
+    if (!stalled.delete(key)) await route.fallback();
+  });
+  await page.goto(url);
+  const timeoutAlerts = page
+    .getByRole("alert")
+    .filter({ hasText: "The server did not respond within 10 seconds." });
+  await timeoutAlerts.nth(1).waitFor({ timeout: 14000 });
+  assert.equal(stalled.size, 0);
+  await click("Try again");
+  await click("Try again");
+  await see("Designer");
+  await see("Science");
+  assert.equal(await timeoutAlerts.count(), 0);
   assert.equal(views, 1);
   assert.deepEqual(errors, []);
   console.log("Mobile and desktop smoke checks passed");

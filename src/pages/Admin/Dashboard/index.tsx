@@ -1,3 +1,4 @@
+import { timeoutMessage } from "../../../apiTimeout";
 import TopicIcon from "../../../components/TopicIcon";
 import { Link } from "react-router";
 import { keys, resources, route, type Resource, jobStatus } from "../resources";
@@ -109,7 +110,9 @@ export default function Dashboard() {
         <Summary jobs={jobs.data} />
       ) : jobs.error ? (
         <div className="panel" role="alert">
-          Job statistics unavailable.{" "}
+          {jobs.error === timeoutMessage
+            ? timeoutMessage
+            : "Job statistics unavailable."}{" "}
           <button className="link" onClick={jobs.retry}>
             Try again
           </button>
