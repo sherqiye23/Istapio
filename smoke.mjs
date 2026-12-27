@@ -11,7 +11,10 @@ try {
   browser = await chromium.launch({
     channel: process.env.BROWSER_CHANNEL || "msedge",
   });
-  const page = await browser.newPage({ viewport: { width: 375, height: 780 } });
+  const page = await browser.newPage({
+    deviceScaleFactor: process.env.ISTAPIO_SCREENSHOTS ? 0.58 : 1,
+    viewport: { width: 375, height: 780 },
+  });
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -135,14 +138,31 @@ try {
             .map((el) => el.tagName + el.className),
         )),
     );
+  async function audit(name) {
+    const original = page.viewportSize();
+    for (const width of [375, 820, 1366]) {
+      await page.setViewportSize({ width, height: 850 });
+      await fits();
+      if (process.env.ISTAPIO_SCREENSHOTS)
+        await page.screenshot({
+          path: "dist/audit/" + name + "-" + width + ".png",
+          animations: "disabled",
+          fullPage: true,
+        });
+    }
+    await page.setViewportSize(original);
+  }
   await page.goto(url);
   await see("Designer");
-  await fits();
+  await audit("home");
   await page.getByLabel("Search jobs").fill("Design");
   await click("Search");
   await see("1 result");
+  await audit("jobs");
   await click("Clear filters");
+  await see("2 results");
   await page.getByLabel("Sort jobs").selectOption("deadline");
+  await page.locator("h3").first().filter({ hasText: "Engineer" }).waitFor();
   assert.equal(await page.locator("h3").first().innerText(), "Engineer");
   await page.getByLabel("Employer").selectOption("Example");
   await page.getByLabel("Category", { exact: true }).selectOption("Creative");
@@ -150,6 +170,7 @@ try {
   await see("1 result");
   await fits();
   await click("Designer");
+  await audit("detail");
   await click("Save on this device");
   await see("Saved on this device");
   await see("8 views");
@@ -205,6 +226,8 @@ try {
   await see("Password updated.");
   await page.goto(url + "admin");
   await page.waitForURL("**/login");
+  await page.locator("[name=emailOrUsername]").waitFor();
+  await audit("login");
   await page.locator("[name=emailOrUsername]").fill("example");
   await page.locator("[name=password]").fill("test-only");
   await page
@@ -225,6 +248,7 @@ try {
   await see("Admin dashboard");
   await click("Try again");
   await see("Illustration");
+  await audit("profile");
   await page.getByText(/Member since/).waitFor();
   assert.equal(
     await page.getByRole("link", { name: "Demo studio" }).getAttribute("href"),
@@ -238,7 +262,9 @@ try {
   await see("Engineer");
   await see("12 Oct 2099");
   await see("Expired");
+  await audit("dashboard");
   await adminButton("Dark mode").click();
+  await audit("night");
   await page.reload();
   await adminButton("Light mode").click();
   await fits();
@@ -272,6 +298,7 @@ try {
   await see("No records found.");
   await page.locator('nav a[href="/admin/categories"]').click();
   await see("Design / Web");
+  await audit("categories");
   await page.getByLabel("Parent filter").selectOption("root");
   await page.getByLabel("Sort records").selectOption("desc");
   await page.getByLabel("Rows per page").selectOption("24");
@@ -300,6 +327,7 @@ try {
   await page
     .locator("[name=categoryId] option[value=c]")
     .waitFor({ state: "attached" });
+  await audit("editor");
   await page.locator("[name=title]").fill("  Updated job  ");
   await click("Save");
   await see("+ Add record");
@@ -320,15 +348,13 @@ try {
   await page.locator('nav a[href="/admin/companies"]').click();
   await see("Retry");
   await click("+ Add record");
-  await page
-    .locator("[type=file]")
-    .setInputFiles({
-      name: "logo.svg",
-      mimeType: "image/svg+xml",
-      buffer: Buffer.from(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle cx="5" cy="5" r="5"/></svg>',
-      ),
-    });
+  await page.locator("[type=file]").setInputFiles({
+    name: "logo.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle cx="5" cy="5" r="5"/></svg>',
+    ),
+  });
   await page.getByAltText("Logo preview").waitFor();
   await page.getByAltText("Logo preview").evaluate((image) => image.decode());
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
