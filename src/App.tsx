@@ -1,17 +1,20 @@
-import { createBrowserRouter, RouterProvider } from 'react-router';
-import './App.css'
-import ROUTES from './routers/router'
-import 'react-toastify/dist/ReactToastify.css';
-import { ToastContainer } from 'react-toastify';
+import { Suspense } from "react";
+import { createBrowserRouter, RouterProvider } from "react-router";
+import "./App.css";
+import ROUTES from "./routers/router";
+import "react-toastify/dist/ReactToastify.css";
+import { ToastContainer } from "react-toastify";
 
 const router = createBrowserRouter(ROUTES);
 
 function App() {
   return (
     <>
-    <RouterProvider router={router}/>
+      <Suspense fallback={<p role="status">Loading...</p>}>
+        <RouterProvider router={router} />
+      </Suspense>
 
-    <ToastContainer
+      <ToastContainer
         position="top-right"
         autoClose={3000}
         hideProgressBar={false}
@@ -20,9 +23,10 @@ function App() {
         pauseOnFocusLoss
         draggable
         pauseOnHover
-        theme={"light"} />
+        theme={"light"}
+      />
     </>
-  )
+  );
 }
 
-export default App
+export default App;

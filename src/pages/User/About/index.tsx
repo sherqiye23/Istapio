@@ -1,22 +1,48 @@
-import { useGetCategoriesQuery } from "../../../rtk/sciles/CategoriesSlice";
-import type { GetCategoryDto } from "../../../types/category.types";
-
+import { Link } from "react-router";
+import { Search, Layers, Bookmark } from "lucide-react";
+const options = [
+  {
+    to: "/jobs",
+    Icon: Search,
+    title: "Find a job",
+    text: "Search by role or employer. Narrow your results by job type and sort by closing date.",
+  },
+  {
+    to: "/categories",
+    Icon: Layers,
+    title: "Explore categories",
+    text: "Browse industries and follow subcategories to discover related roles.",
+  },
+  {
+    to: "/jobs?saved=1",
+    Icon: Bookmark,
+    title: "Revisit saved jobs",
+    text: "Bookmarks stay in this browser on this device. Check the listing for application instructions.",
+  },
+];
 export default function AboutPage() {
-
-    const { data }: { data: GetCategoryDto[] } = useGetCategoriesQuery();
-    console.log(data);
-
-    return (
-        <div className="max-w-3xl mx-auto px-6 py-16 font-sans text-center space-y-6">
-            <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">About Istapio</h1>
-            <p className="text-slate-500 text-base max-w-xl mx-auto leading-relaxed">
-                Istapio is a simplified, beautifully structured job distribution directory built to pair top developers with leading global teams seamlessly.
-            </p>
-            <div className="grid grid-cols-3 gap-4 pt-8">
-                <div className="p-4 bg-slate-50 rounded-xl"><div className="text-xl font-bold text-slate-900">12K+</div><div className="text-xs text-slate-400">Jobs</div></div>
-                <div className="p-4 bg-slate-50 rounded-xl"><div className="text-xl font-bold text-slate-900">500+</div><div className="text-xs text-slate-400">Companies</div></div>
-                <div className="p-4 bg-slate-50 rounded-xl"><div className="text-xl font-bold text-slate-900">24/7</div><div className="text-xs text-slate-400">Support</div></div>
-            </div>
-        </div>
-    );
+  return (
+    <section className="shell">
+      <header className="hero px-6 py-12 md:p-16 rounded-3xl text-white">
+        <h1 className="text-4xl font-bold mb-4">About Istapio</h1>
+        <p className="max-w-xl text-lg text-blue-50">
+          Istapio brings job listings, employers and career fields together so
+          you can compare openings and keep track of the ones that interest you.
+        </p>
+      </header>
+      <div className="grid gap-4 md:grid-cols-3">
+        {options.map(({ to, Icon, title, text }) => (
+          <Link
+            key={to}
+            to={to}
+            className="panel space-y-3 hover:border-blue-500"
+          >
+            <Icon aria-hidden="true" className="text-blue-600" />
+            <h2 className="text-xl font-semibold">{title}</h2>
+            <p className="text-slate-600">{text}</p>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
 }

@@ -1,10 +1,11 @@
+import { API_TIMEOUT_MS } from '../../apiTimeout'
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import apiUrls from '../../assets/ts/apiLinks'
 import type { ForgotPasswordRequest, ForgotPasswordResponse, LoginUserRequest, LoginUserResponse, LogoutUserRequest, RefreshTokenRequest, RefreshTokenResponse, RegisterUserRequest, RegisterUserResponse, ResetPasswordRequest, VerifyEmailRequest, VerifyEmailResponse } from '../../types/auth.types'
 
 export const authApi = createApi({
     reducerPath: 'authApi',
-    baseQuery: fetchBaseQuery({ baseUrl: apiUrls.auth }),
+    baseQuery: fetchBaseQuery({ timeout: API_TIMEOUT_MS, baseUrl: apiUrls.auth }),
     endpoints: (builder) => ({
         getAuthMe: builder.query({
             query: () => `/me`,
