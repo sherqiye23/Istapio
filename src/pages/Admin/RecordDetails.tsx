@@ -1,3 +1,4 @@
+import { timeoutMessage } from "../../apiTimeout";
 import { useEffect, useRef, useState } from "react";
 import { useResource, type Item } from "../../catalog";
 import { jobStatus, resources, type Resource } from "./resources";
@@ -90,7 +91,9 @@ export default function RecordDetails({
       </h2>
       {error ? (
         <p role="alert">
-          Could not load details.{" "}
+          {error === timeoutMessage
+            ? timeoutMessage
+            : "Could not load details."}{" "}
           <button className="link" onClick={retry}>
             Retry
           </button>

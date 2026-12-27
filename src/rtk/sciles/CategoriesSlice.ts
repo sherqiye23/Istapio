@@ -1,10 +1,11 @@
+import { API_TIMEOUT_MS } from '../../apiTimeout'
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import apiUrls from '../../assets/ts/apiLinks'
 import type { CreateCategoryRequest, CreateCategoryResponse, GetCategoryDto, UpdateCategoryRequest, UpdateCategoryResponse } from '../../types/category.types';
 
 export const categoriesApi = createApi({
   reducerPath: 'categoriesApi',
-  baseQuery: fetchBaseQuery({ baseUrl: apiUrls.categories }),
+  baseQuery: fetchBaseQuery({ timeout: API_TIMEOUT_MS, baseUrl: apiUrls.categories }),
   endpoints: (builder) => ({
     getCategories: builder.query<GetCategoryDto[], void>({
       query: () => ``,
