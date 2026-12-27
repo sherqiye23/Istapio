@@ -8,6 +8,8 @@ import {
   LayoutDashboard,
   LogOut,
   Moon,
+  Menu,
+  X,
   PanelLeft,
   Send,
   Settings,
@@ -45,6 +47,7 @@ function preferredDark() {
 }
 export default function AdminLayout() {
   const user = useSession();
+  const [menu, setMenu] = useState(false);
   const [compact, setCompact] = useState(false);
   const [dark, setDark] = useState(preferredDark);
   if (!isAdmin(user))
@@ -69,21 +72,33 @@ export default function AdminLayout() {
             <Send size={24} className="text-teal-300" />
             <span className={compact ? "md:hidden" : ""}>Istapio</span>
           </Link>
-          <span className="md:hidden text-blue-200 text-sm">Admin panel</span>
+          <button
+            aria-expanded={menu}
+            aria-controls="sections"
+            className="flex items-center gap-2 rounded-lg bg-white/10 py-2 px-3 text-sm md:hidden"
+            onClick={() => setMenu(!menu)}
+          >
+            {menu ? <X size={18} /> : <Menu size={18} />} Admin menu
+          </button>
         </div>
         <nav
           aria-label="Admin sections"
-          className="flex gap-1 overflow-x-auto md:flex-col py-2"
+          id="sections"
+          className={
+            (menu ? "grid" : "hidden") +
+            " grid-cols-2 gap-1 md:flex md:flex-col py-2"
+          }
         >
           {links.map(({ to, label, Icon }) => (
             <NavLink
               key={to}
+              onClick={() => setMenu(false)}
               end
               to={to}
               aria-label={label}
               title={label}
               className={({ isActive }) =>
-                "flex items-center gap-3 rounded-xl whitespace-nowrap px-4 py-3 text-sm font-medium " +
+                "flex items-center gap-2 md:gap-3 rounded-xl px-2 md:px-4 py-3 text-sm font-medium " +
                 (isActive
                   ? "bg-blue-600 text-white"
                   : "text-blue-100 hover:bg-white/10")
